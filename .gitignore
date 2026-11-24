@@ -1,0 +1,22 @@
+@"
+# Python & Environments
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+
+# Large Model Weights & Checkpoints (keep GGUF/adapters out of Git)
+*.gguf
+*.safetensors
+*.bin
+*.pt
+adapters/
+outputs/
+unsloth_compiled_cache/
+
+# Raw HF cache & OS junk
+data/raw/
+.DS_Store
+Thumbs.db
+"@ | Out-File -FilePath .gitignore -Encoding utf8
