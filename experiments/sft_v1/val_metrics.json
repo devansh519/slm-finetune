@@ -1,0 +1,15 @@
+{
+  "train_metrics": {
+    "train_runtime": 4132.247,
+    "train_samples_per_second": 0.968,
+    "train_steps_per_second": 0.121,
+    "total_flos": 1.7884283589967872e+16,
+    "train_loss": 0.02587739227898419
+  },
+  "val_metrics": {
+    "eval_loss": 0.012861235067248344,
+    "eval_runtime": 68.7835,
+    "eval_samples_per_second": 3.635,
+    "eval_steps_per_second": 3.635
+  }
+}

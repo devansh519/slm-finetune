@@ -23,9 +23,11 @@ Dependencies:
     pip install datasets huggingface_hub
 """
 
+import hashlib
 import json
 import random
 import sys
+from datetime import datetime, timedelta
 from pathlib import Path
 
 # ---------------------------------------------------------------------------
@@ -605,32 +607,34 @@ def gen_tool_call_row() -> dict:
     elif tool_name == "book_flight":
         orig, dest = random.sample(AIRPORTS, 2)
         date = random.choice(DATES)
-        if "business" in prompt_tpl:
-            return _msg(prompt_tpl.format(origin=orig, dest=dest, date=date),
-                        ans_fn(orig, dest, date))
-        return _msg(prompt_tpl.format(origin=orig, dest=dest, date=date),
-                    ans_fn(orig, dest, date))
+        ans = ans_fn(orig, dest, date)
+        if "business" in prompt_tpl.lower():
+            ans["parameters"]["seat_class"] = "business"
+        return _msg(prompt_tpl.format(origin=orig, dest=dest, date=date), ans)
 
     elif tool_name == "search_web":
         q = random.choice(QUERIES)
         return _msg(prompt_tpl.format(query=q), ans_fn(q))
 
     elif tool_name == "send_email":
+        email = random.choice(EMAILS)
+        subject = random.choice(SUBJECTS)
+        body = random.choice(BODIES)
         return _msg(
-            prompt_tpl.format(email=random.choice(EMAILS),
-                              subject=random.choice(SUBJECTS),
-                              body=random.choice(BODIES)),
-            ans_fn(random.choice(EMAILS),
-                   random.choice(SUBJECTS),
-                   random.choice(BODIES)),
+            prompt_tpl.format(email=email, subject=subject, body=body),
+            ans_fn(email, subject, body),
         )
 
     elif tool_name == "create_calendar_event":
         title = random.choice(["Team Standup", "Product Review", "Client Call",
                                "1:1 with Manager", "Sprint Planning", "Demo Day"])
-        start_dt = f"{random.choice(DATES)}T{random.choice(TIMES)}:00"
-        end_hour = int(random.choice(TIMES).split(":")[0]) + 1
-        end_dt   = f"{random.choice(DATES)}T{end_hour:02d}:00:00"
+        start_dt_obj = datetime.strptime(
+            f"{random.choice(DATES)}T{random.choice(TIMES)}:00",
+            "%Y-%m-%dT%H:%M:%S",
+        )
+        end_dt_obj = start_dt_obj + timedelta(hours=1)
+        start_dt = start_dt_obj.strftime("%Y-%m-%dT%H:%M:%S")
+        end_dt   = end_dt_obj.strftime("%Y-%m-%dT%H:%M:%S")
         loc      = random.choice(CITIES)
         if "{location}" in prompt_tpl:
             return _msg(prompt_tpl.format(title=title, location=loc,
@@ -826,13 +830,18 @@ def try_load_hf_dataset(n_rows: int) -> list[dict]:
 # 8.  Build the full dataset
 # ---------------------------------------------------------------------------
 
+def row_fingerprint(row: dict) -> str:
+    """Return a stable SHA-256 content fingerprint for a dataset row."""
+    canonical = json.dumps(row, sort_keys=True, ensure_ascii=False)
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
 def deduplicate(rows: list[dict]) -> list[dict]:
     """Remove duplicate rows (by exact JSON content) before splitting."""
-    import hashlib
     seen = set()
     out  = []
     for r in rows:
-        h = hashlib.md5(json.dumps(r, sort_keys=True).encode()).hexdigest()
+        h = row_fingerprint(r)
         if h not in seen:
             seen.add(h)
             out.append(r)
@@ -899,10 +908,13 @@ def split_dataset(rows: list[dict]):
     val   = rows[train_end:val_end]
     test  = rows[val_end:]
 
-    # Sanity check: no overlapping indices
-    all_ids = [id(r) for r in train + val + test]
+    # Sanity check: no overlapping object IDs or duplicate content fingerprints
+    combined = train + val + test
+    all_ids = [id(r) for r in combined]
     assert len(all_ids) == len(set(all_ids)), "BUG: overlapping rows detected!"
-    assert len(train) + len(val) + len(test) == n, "BUG: rows lost in split!"
+    all_fps = [row_fingerprint(r) for r in combined]
+    assert len(all_fps) == len(set(all_fps)), "BUG: duplicate row content detected across splits!"
+    assert len(combined) == n, "BUG: rows lost in split!"
 
     return train, val, test
 
@@ -942,6 +954,24 @@ def _validate_row(row: dict, idx: int) -> list[str]:
     return errors
 
 
+def find_split_duplicates(
+    train: list[dict], val: list[dict], test: list[dict]
+) -> list[str]:
+    """Detect within-split and cross-split duplicate rows via content fingerprints."""
+    errors = []
+    seen: dict[str, str] = {}
+    for split_name, rows in [("train", train), ("val", val), ("test", test)]:
+        for i, row in enumerate(rows):
+            fp = row_fingerprint(row)
+            if fp in seen:
+                errors.append(
+                    f"{split_name}/Row {i}: duplicate content (already in {seen[fp]})"
+                )
+            else:
+                seen[fp] = f"{split_name}[{i}]"
+    return errors
+
+
 def validate_splits(train, val, test) -> None:
     print("\n[VALIDATE] Checking all rows …")
     all_errors = []
@@ -951,13 +981,15 @@ def validate_splits(train, val, test) -> None:
             if errs:
                 all_errors.extend([f"{split_name}/{e}" for e in errs])
 
+    all_errors.extend(find_split_duplicates(train, val, test))
+
     if all_errors:
         print(f"[VALIDATE] ⚠  {len(all_errors)} errors found:")
         for e in all_errors[:20]:
             print(f"  {e}")
         sys.exit(1)
     else:
-        print("[VALIDATE] ✓ All rows pass schema checks.")
+        print("[VALIDATE] ✓ All rows pass schema and uniqueness checks.")
 
 
 # ---------------------------------------------------------------------------

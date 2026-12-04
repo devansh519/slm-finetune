@@ -1,0 +1,54 @@
+{
+  "experiment": "v1",
+  "dataset_generation": {
+    "script": "scripts/prepare_data.py",
+    "seed": 42,
+    "target_rows": 2500,
+    "refusal_frac": 0.15,
+    "non_refusal_target": 2125,
+    "refusal_target": 375,
+    "oversample_factor": 8,
+    "synth_tool_call_probability": 0.6,
+    "synth_json_extract_probability": 0.4,
+    "split_proportions": {
+      "train": 0.8,
+      "val": 0.1,
+      "test": 0.1
+    },
+    "expected_row_counts": {
+      "train": 2000,
+      "val": 250,
+      "test": 250,
+      "total": 2500
+    },
+    "hf_source": {
+      "dataset": "NousResearch/hermes-function-calling-v1",
+      "split": "train",
+      "single_turn_only": true,
+      "hf_rows_kept_from_source": 1090,
+      "synthetic_non_refusal_requested": 1035
+    },
+    "calendar_duration_hours": 1,
+    "dedup_hash": "sha256"
+  },
+  "model": {
+    "training_checkpoint": "Qwen/Qwen2.5-3B-Instruct",
+    "ollama_tag": "qwen2.5:3b",
+    "ollama_id": "357c53fb659c",
+    "ollama_blob_digest": "sha256-5ee4f07cdb9beadbbb293e85803c569b01bd37ed059d2715faa7bb405f31caa6",
+    "quantization": "Q4_K_M",
+    "architecture": "qwen2",
+    "parameter_count": 3085938688
+  },
+  "evaluation": {
+    "script": "eval/evaluate.py",
+    "model": "qwen2.5:3b",
+    "temperature": 0.0,
+    "seed": 42,
+    "data_path": "data/processed/test.jsonl",
+    "out_path": "eval/results_base_v1.json",
+    "ollama_url": "http://localhost:11434",
+    "timeout_seconds": 120,
+    "command": "python eval/evaluate.py --model qwen2.5:3b --out eval/results_base_v1.json"
+  }
+}

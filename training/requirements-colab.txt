@@ -1,0 +1,12 @@
+# Compatible dependency pins for Google Colab NVIDIA T4 (CUDA 12.x)
+# Note: Colab includes PyTorch CUDA pre-installed; avoid downgrading torch unless needed.
+transformers>=4.46.0,<5.0.0
+trl>=0.16.0,<1.0.0
+peft>=0.13.0
+bitsandbytes>=0.44.0
+accelerate>=1.0.0
+datasets>=2.20.0
+huggingface_hub>=0.25.0
+pyyaml>=6.0
+sentencepiece>=0.2.0
+protobuf>=4.25.0

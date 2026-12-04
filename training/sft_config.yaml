@@ -1,0 +1,67 @@
+experiment_name: sft_v1
+output_dir: experiments/sft_v1
+seed: 42
+
+model:
+  model_id: Qwen/Qwen2.5-3B-Instruct
+  revision: aa8e72537993ba99e69dfaafa59ed015b17504d1
+  attn_implementation: sdpa
+  torch_dtype: float16
+  use_cache: false
+
+quantization:
+  load_in_4bit: true
+  bnb_4bit_quant_type: nf4
+  bnb_4bit_use_double_quant: true
+  bnb_4bit_compute_dtype: float16
+
+lora:
+  r: 16
+  lora_alpha: 32
+  lora_dropout: 0.05
+  bias: none
+  task_type: CAUSAL_LM
+  target_modules:
+    - q_proj
+    - k_proj
+    - v_proj
+    - o_proj
+    - gate_proj
+    - up_proj
+    - down_proj
+
+data:
+  train_file: experiments/v1/dataset/train.jsonl
+  val_file: experiments/v1/dataset/val.jsonl
+  v1_checksums_file: experiments/v1/checksums.sha256
+  preprocessed_dir: experiments/sft_v1/preprocessed
+  preprocessing_report: experiments/sft_v1/preprocessing_report.json
+  excluded_manifest: experiments/sft_v1/excluded_rows.json
+  max_length: 2304
+  overlength_policy: fail  # "fail" (default) or "exclude"
+
+training:
+  per_device_train_batch_size: 1
+  per_device_eval_batch_size: 1
+  gradient_accumulation_steps: 8
+  num_train_epochs: 2
+  learning_rate: 2.0e-4
+  lr_scheduler_type: cosine
+  warmup_ratio: 0.05
+  max_grad_norm: 0.3
+  fp16: true
+  bf16: false
+  optim: paged_adamw_8bit
+  gradient_checkpointing: true
+  gradient_checkpointing_kwargs:
+    use_reentrant: false
+  packing: false
+  completion_only_loss: true
+  eval_strategy: epoch
+  save_strategy: epoch
+  save_total_limit: 2
+  load_best_model_at_end: true
+  metric_for_best_model: eval_loss
+  greater_is_better: false
+  logging_steps: 10
+  report_to: none

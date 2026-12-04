@@ -1,0 +1,88 @@
+{
+  "experiment_name": "Schema-Align SLM",
+  "version": "v1",
+  "freeze_date": "2026-12-04",
+  "freeze_timestamp_utc": "2026-12-04T11:13:28.762201+00:00",
+  "random_seed": 42,
+  "dataset": {
+    "source": "NousResearch/hermes-function-calling-v1 + synthetic templates",
+    "generation_script": "scripts/prepare_data.py",
+    "frozen_dir": "experiments/v1/dataset",
+    "split_proportions": {
+      "train": 0.8,
+      "val": 0.1,
+      "test": 0.1
+    },
+    "row_counts": {
+      "train": 2000,
+      "val": 250,
+      "test": 250,
+      "total": 2500
+    },
+    "category_distribution": {
+      "train": {
+        "hf_hermes": 371,
+        "synth_tool_call": 812,
+        "synth_json_extract": 512,
+        "refusal": 305
+      },
+      "val": {
+        "hf_hermes": 51,
+        "synth_tool_call": 100,
+        "synth_json_extract": 62,
+        "refusal": 37
+      },
+      "test": {
+        "hf_hermes": 45,
+        "synth_tool_call": 108,
+        "synth_json_extract": 64,
+        "refusal": 33
+      }
+    }
+  },
+  "model": {
+    "base_model_identifier": "Qwen/Qwen2.5-3B-Instruct",
+    "ollama_model_tag": "qwen2.5:3b",
+    "ollama_model_id": "357c53fb659c",
+    "ollama_blob_digest": "sha256-5ee4f07cdb9beadbbb293e85803c569b01bd37ed059d2715faa7bb405f31caa6",
+    "quantization": "Q4_K_M",
+    "equivalence_note": "Same Qwen2.5-3B-Instruct lineage/architecture/tokenizer/ChatML template; Ollama runs Q4_K_M 4-bit GGUF rather than unquantized FP16/BF16 HF weights."
+  },
+  "evaluation": {
+    "script": "eval/evaluate.py",
+    "settings": {
+      "model": "qwen2.5:3b",
+      "temperature": 0.0,
+      "seed": 42,
+      "n_total": 250,
+      "command": "python eval/evaluate.py --model qwen2.5:3b --out eval/results_base_v1.json"
+    },
+    "baseline_results_path": "experiments/v1/baseline/results_base_v1.json",
+    "source_results_path": "eval/results_base_v1.json",
+    "legacy_pre_fix_baseline_path": "eval/results_base.json",
+    "metrics": {
+      "valid_json_rate_pct": 81.2,
+      "exact_match_rate_pct": 0.0,
+      "refusal_precision_pct": 36.71,
+      "refusal_recall_pct": 87.88,
+      "refusal_f1_pct": 51.79,
+      "n_gt_refusals": 33,
+      "n_pred_refusals": 79,
+      "n_true_positive_refusals": 29,
+      "n_false_positive_refusals": 50,
+      "n_false_negative_refusals": 4,
+      "avg_latency_ms": 3046.4,
+      "avg_tokens_per_sec": 64.11
+    }
+  },
+  "validation_status": {
+    "dataset_counts": "PASS",
+    "jsonl_and_schema": "PASS",
+    "synthetic_prompt_answer_consistency": "PASS",
+    "hf_prompt_value_consistency": "NOT VERIFIED",
+    "duplicate_detection": "PASS",
+    "refusal_validation": "PASS",
+    "regression_tests": "PASS (5/5 pytest)",
+    "baseline_evaluation": "PASS (250/250 rows)"
+  }
+}
