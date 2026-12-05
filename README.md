@@ -23,21 +23,30 @@ slm-finetune/
 │       ├── val.jsonl         #   250 rows (10%) — 14.8% refusal examples (37)
 │       └── test.jsonl        #   250 rows (10%) — 13.2% refusal examples (33) (locked V1 benchmark)
 ├── experiments/
-│   └── v1/                   # Frozen Experiment V1 (2026-12-04)
-│       ├── manifest.json     # V1 metadata, lineage, and validation status
-│       ├── config.json       # Generation & evaluation parameters (seed=42, temp=0.0)
-│       ├── checksums.sha256  # Verified SHA-256 checksums for V1 artifacts & scripts
-│       ├── dataset/          # Frozen copies of train/val/test JSONL splits
-│       └── baseline/         # Frozen results_base_v1.json
+│   ├── v1/                   # Frozen Experiment V1 dataset, manifest, configuration, and checksums (2026-12-04)
+│   │   ├── manifest.json     # V1 metadata, lineage, and validation status
+│   │   ├── config.json       # Generation & evaluation parameters (seed=42, temp=0.0)
+│   │   ├── checksums.sha256  # Verified SHA-256 checksums for V1 artifacts & scripts
+│   │   ├── dataset/          # Frozen copies of train/val/test JSONL splits
+│   │   └── baseline/         # Frozen results_base_v1.json
+│   └── sft_v1/               # Completed QLoRA SFT V1 run artifacts
+│       └── adapter/          # Trained PEFT LoRA adapter (backed up to Google Drive)
 ├── scripts/
-│   └── prepare_data.py       # HF Hermes parser, synthetic generator, SHA-256 deduplicator & validator
+│   ├── prepare_data.py       # HF Hermes parser, synthetic generator, SHA-256 deduplicator & validator
+│   └── prepare_sft_data.py   # Prompt-completion preprocessing & boundary validation for SFT
 ├── tests/
-│   └── test_prepare_data.py  # Pytest regression suite (5/5 passing)
+│   ├── test_prepare_data.py  # Dataset generation regression suite
+│   ├── test_sft_preprocessing.py # SFT preprocessing & loss-masking tests
+│   └── test_eval_hf.py       # Controlled HF/PEFT scoring & test-isolation tests
 ├── eval/
 │   ├── evaluate.py           # Local Ollama evaluation harness (JSON validity, Exact Match, Refusal P/R/F1, latency)
-│   └── results_base_v1.json  # Frozen Experiment V1 baseline logs (untrained qwen2.5:3b)
-├── training/                 # QLoRA SFT & DPO training scripts (in progress)
-├── notebooks/                # Google Colab T4 training & GGUF export notebooks (in progress)
+│   ├── evaluate_hf.py        # Controlled Hugging Face + PEFT Base vs SFT evaluator
+│   ├── results_base_v1.json  # Original Ollama Q4_K_M deployment baseline (untrained qwen2.5:3b)
+│   ├── results_sft_v1.json   # Controlled HF+PEFT Base vs SFT V1 evaluation results
+│   └── comparison_v1.md      # Base vs SFT V1 comparison report
+├── training/                 # QLoRA SFT training implementation and configuration (`sft_train.py`, `sft_config.yaml`)
+├── notebooks/
+│   └── 01_sft_training.ipynb # Google Colab Tesla T4 training and evaluation workflow
 ├── serving/                  # FastAPI + Pydantic validation & retry service (planned)
 └── GEMINI.md                 # Project invariants & split-isolation rules
 ```
@@ -47,30 +56,35 @@ slm-finetune/
 ## 📊 Current Progress & Roadmap
 
 - [x] **Phase 0 — Project Setup & Context Guardrails:** Configured repository structure, `.gitignore`, and `GEMINI.md` rules enforcing strict train/val/test isolation.
-- [x] **Phase 1 — Dataset Curation, Bug Fixes & Experiment V1 Freeze (`scripts/prepare_data.py`):**
-  - Parsed `NousResearch/hermes-function-calling-v1` (kept 1,090 single-turn valid JSON rows from 1,893; 467 included after random sampling into the 2,125 non-refusal pool).
-  - Fixed `send_email` prompt/JSON mismatch, enforced `seat_class="business"` for business-class flight requests, enforced `end_time = start_time + 1h` for calendar events, and added SHA-256 content-fingerprint duplicate detection across splits.
-  - Verified **2,500** unique rows (**2,000** train / **250** val / **250** test), **0 schema validation errors**, **0 cross-split duplicates**, and **5/5** regression tests passing (`python -m pytest -v`).
-  - Frozen as **Experiment V1** on **2026-12-04** — see [experiments/v1/manifest.json](experiments/v1/manifest.json) and [experiments/v1/checksums.sha256](experiments/v1/checksums.sha256).
-- [x] **Phase 2 — Untrained Baseline Evaluation (`eval/evaluate.py`):**
-  - Audited base model identity: Ollama `qwen2.5:3b` (`Q4_K_M`, ID `357c53fb659c`, `qwen2` 3.1B `Instruct` lineage) vs intended training checkpoint `Qwen/Qwen2.5-3B-Instruct` (quantization caveat noted below).
-  - Benchmarked untrained `qwen2.5:3b` (`temperature=0.0`, `seed=42`) locally on all 250 locked V1 test prompts via Ollama (`eval/results_base_v1.json`).
-- [ ] **Phase 3 — QLoRA SFT & DPO Training (Next — Not Started):**
-  - Fine-tune `Qwen/Qwen2.5-3B-Instruct` via QLoRA (`r=16`, `lora_alpha=32`) on Google Colab T4, generate SFT rollout preference pairs from `train.jsonl` only, and align with DPO (`TRL`).
-- [ ] **Phase 4 — GGUF Quantization & Post-Training Benchmark:**
-  - Export merged weights to `Q4_K_M` / `Q5_K_M` GGUF, register in Ollama, and re-run `eval/evaluate.py` to measure exact gains.
-- [ ] **Phase 5 — Production FastAPI Wrapper:**
-  - Build an async FastAPI endpoint with Pydantic v2 validation and a bounded error-feedback retry loop.
+- [x] **Phase 1 — Dataset Generation, Validation & Experiment V1 Freeze (`scripts/prepare_data.py`):**
+  - Combined `NousResearch/hermes-function-calling-v1` with synthetic tool-calling, JSON extraction, and missing-info refusal examples into **2,500** unique rows (**2,000** train / **250** val / **250** test, `80/10/10`, seed `42`).
+  - Frozen on **2026-12-04** with all dataset SHA-256 checksums verified — see [experiments/v1/manifest.json](experiments/v1/manifest.json) and [experiments/v1/checksums.sha256](experiments/v1/checksums.sha256).
+- [x] **Phase 2 — Base Model Evaluation (`eval/evaluate.py`):**
+  - Benchmarked untrained `qwen2.5:3b` (`Q4_K_M`, `temperature=0.0`, `seed=42`) locally on all 250 locked V1 test prompts via Ollama (`eval/results_base_v1.json`).
+- [x] **Phase 3A — QLoRA SFT Implementation, Colab T4 Training & Controlled Evaluation (`training/`, `notebooks/01_sft_training.ipynb`, `eval/evaluate_hf.py`):**
+  - Trained `Qwen/Qwen2.5-3B-Instruct` with 4-bit NF4 QLoRA (`r=16`, `lora_alpha=32`, `lora_dropout=0.05`, all 7 attention/MLP projections) on Google Colab Tesla T4 16 GB (`500` optimizer steps, final training loss `0.0027`, final validation loss `0.012861`).
+  - Backed up the trained LoRA adapter (`experiments/sft_v1/adapter/`) to Google Drive.
+  - Completed controlled Hugging Face + PEFT Base vs SFT V1 evaluation (`eval/results_sft_v1.json`) and generated the comparison report (`eval/comparison_v1.md`).
+- [ ] **Phase 3B — Error Audit & DPO Alignment (Upcoming — Not Started):**
+  - Audit the 10 SFT V1 exact-match failures.
+  - Design DPO preference dataset (from `train.jsonl` rollouts only — never `val.jsonl` or `test.jsonl`).
+  - Train DPO model and run Base vs SFT vs DPO evaluation.
+- [ ] **Phase 4 — GGUF Quantization & Local Ollama Deployment (Upcoming):**
+  - Export merged weights to GGUF and deploy locally via Ollama.
+- [ ] **Phase 5 — Production FastAPI Wrapper (Upcoming):**
+  - Build FastAPI + Pydantic validation and bounded retry guard.
 
 ---
 
 ## 📦 Frozen Experiment V1 (`2026-12-04`)
 
 - **Manifest:** [experiments/v1/manifest.json](experiments/v1/manifest.json) | **Config:** [experiments/v1/config.json](experiments/v1/config.json) | **Checksums:** [experiments/v1/checksums.sha256](experiments/v1/checksums.sha256)
-- **Training Checkpoint Identifier:** `Qwen/Qwen2.5-3B-Instruct` (fine-tuning has not started)
-- **Baseline Model Identifier:** Ollama `qwen2.5:3b` (`Q4_K_M` GGUF, ID `357c53fb659c`, blob `sha256-5ee4f07cdb9beadbbb293e85803c569b01bd37ed059d2715faa7bb405f31caa6`). Shares `Qwen2.5-3B-Instruct` architecture, ChatML template, and 151,936-token Qwen2 tokenizer; differs from the FP16/BF16 Hugging Face checkpoint by `Q4_K_M` 4-bit quantization.
-- **Evaluation Configuration:** `eval/evaluate.py`, `model=qwen2.5:3b`, `temperature=0.0`, `seed=42`, `250` prompts (`python eval/evaluate.py --model qwen2.5:3b --out eval/results_base_v1.json`).
-- **Regression Tests:** `python -m pytest -v` (`tests/test_prepare_data.py`) — **5/5 passed**.
+- **Dataset Summary:** **2,500** examples total (**2,000** train / **250** val / **250** test, `80/10/10` split, seed `42`) sourced from `NousResearch/hermes-function-calling-v1` plus synthetic tool-calling, JSON extraction, and refusal examples; frozen on **2026-12-04** with all checksums verified.
+- **Training Checkpoint Identifier:** `Qwen/Qwen2.5-3B-Instruct` (revision `aa8e72537993ba99e69dfaafa59ed015b17504d1`)
+- **Ollama Baseline Reference Identifier:** Ollama `qwen2.5:3b` (`Q4_K_M` GGUF, ID `357c53fb659c`). Shares `Qwen2.5-3B-Instruct` architecture, ChatML template, and tokenizer, but runs in a separate GGUF/`llama.cpp` runtime.
+- **Evaluation Configurations:**
+  - Controlled HF + PEFT (`eval/evaluate_hf.py`): `Qwen/Qwen2.5-3B-Instruct` (`4-bit NF4`, `FP16` compute, greedy `temperature=0.0`, `seed=42`, `250` frozen test prompts) -> [eval/results_sft_v1.json](eval/results_sft_v1.json) & [eval/comparison_v1.md](eval/comparison_v1.md).
+  - Original Ollama Deployment Baseline (`eval/evaluate.py`): `qwen2.5:3b` (`Q4_K_M`, `temperature=0.0`, `seed=42`, `250` prompts) -> [eval/results_base_v1.json](eval/results_base_v1.json).
 
 ### Verified V1 Dataset Statistics & Category Distribution
 
@@ -83,23 +97,65 @@ slm-finetune/
 
 ---
 
+## 🛠️ QLoRA SFT V1 Training Summary (`experiments/sft_v1/`)
+
+| Parameter | Configuration / Result |
+| :--- | :--- |
+| **Base Model** | `Qwen/Qwen2.5-3B-Instruct` |
+| **Training Platform** | Google Colab Tesla T4 (16 GB) |
+| **Method & Quantization** | QLoRA SFT (`4-bit NF4`, `FP16` compute dtype) |
+| **LoRA Config** | `r=16`, `lora_alpha=32`, `lora_dropout=0.05`, all 7 attention/MLP projections (`q_proj`, `k_proj`, `v_proj`, `o_proj`, `gate_proj`, `up_proj`, `down_proj`) |
+| **Optimization** | Effective batch size `8` (`1 × 8`), `2` epochs, `lr=2e-4`, `paged_adamw_8bit`, gradient checkpointing enabled |
+| **Optimizer Steps** | `500` |
+| **Final Training Loss** | **0.0027** |
+| **Final Validation Loss** | **0.012861** |
+| **Saved Adapter** | [experiments/sft_v1/adapter/](experiments/sft_v1/adapter/) |
+
+---
+
 ## 📈 Benchmark Results (`test.jsonl` — 250 Locked Prompts)
 
-Evaluated locally on an **NVIDIA RTX 4050 (6 GB VRAM)** via Ollama at `temperature=0.0`, `seed=42`:
+### Controlled Evaluation — Base vs SFT V1 (`eval/results_sft_v1.json`)
 
-| Metric | Experiment V1 Base (`results_base_v1.json`) | QLoRA SFT (`qwen2.5-3b-sft`) | SFT + DPO (`qwen2.5-3b-dpo`) |
-| :--- | :---: | :---: | :---: |
-| **Valid JSON Rate** | **81.2%** | *Pending* | *Pending* |
-| **Exact Key + Value Match** | **0.0%** | *Pending* | *Pending* |
-| **Refusal Precision** | **36.7%** *(36.71%)* | *Pending* | *Pending* |
-| **Refusal Recall** | **87.9%** *(87.88%)* | *Pending* | *Pending* |
-| **Refusal F1 Score** | **51.8%** *(51.79%)* | *Pending* | *Pending* |
-| **Avg Latency / Prompt** | **3,046 ms** | *Pending* | *Pending* |
-| **Throughput** | **64.1 tokens/sec** | *Pending* | *Pending* |
+Both models were evaluated on the same frozen 250-example test set using the identical Hugging Face + PEFT runtime, 4-bit NF4 quantization, FP16 compute, and greedy decoding (`temperature=0.0`, `seed=42`):
 
-### Baseline Diagnostic Findings
-1. **Zero Schema Alignment (`0.0%` Exact Match):** Without fine-tuning, `qwen2.5:3b` invents arbitrary JSON keys and wraps ~18.8% of responses in markdown fences or conversational text.
-2. **Poorly Calibrated Refusals (`51.8%` F1):** On the clean V1 test split, the base model predicted 79 refusals against 33 ground-truth missing-info cases (29 true positives, 50 false positives where it refused answerable prompts, and 4 false negatives where it hallucinated missing parameters).
+| Metric | Base | SFT V1 |
+| :--- | ---: | ---: |
+| **Valid JSON** | 81.60% | **100.00%** |
+| **Exact Match** | 0.00% | **96.00%** |
+| **Refusal Precision** | 25.22% | **100.00%** |
+| **Refusal Recall** | 87.88% | **100.00%** |
+| **Refusal F1** | 39.19% | **100.00%** |
+| **Average Latency** | 3.91 sec | 6.15 sec |
+| **Throughput** | 15.76 tokens/sec | 7.53 tokens/sec |
+
+#### Category-wise SFT V1 Exact Match
+- **Hermes (`hf_hermes`):** `86.67%` (45 examples)
+- **Refusal (`refusal`):** `87.88%` (33 examples)
+- **Synthetic JSON extraction (`synth_json_extract`):** `100%` (64 examples)
+- **Synthetic tool calling (`synth_tool_call`):** `100%` (108 examples)
+
+#### Controlled Evaluation Findings
+1. **100% Valid JSON:** Every SFT prediction parsed cleanly as raw JSON without markdown fences or wrapper text.
+2. **96% Exact Match (240 / 250):** Strict exact matching requires identical keys, structure, and values; responses with different keys, structures, or values are penalized even when some may be semantically acceptable.
+3. **Substantial Structured-Output & Refusal Gains:** SFT lifted exact match from `0.00%` to `96.00%` and refusal F1 from `39.19%` to `100.00%`.
+4. **Slower Controlled Inference:** In this controlled Hugging Face + PEFT evaluation (unmerged LoRA adapters in 4-bit NF4), SFT inference was slower (`6.15 sec` / `7.53 tokens/sec`) than the base model (`3.91 sec` / `15.76 tokens/sec`).
+
+### Original Deployment Baseline Reference (Ollama `Q4_K_M` — `eval/results_base_v1.json`)
+
+> **Important Comparison Caveat:** The original Ollama `Q4_K_M` baseline (`qwen2.5:3b` on RTX 4050: `81.2%` Valid JSON, `0.0%` Exact Match, `36.71%` Refusal Precision, `87.88%` Recall, `51.79%` F1, `3,046 ms` avg latency, `64.11 tokens/sec`) is a separate deployment reference. Do **not** compare its latency or throughput directly with the controlled Hugging Face results because the runtime (`llama.cpp` vs `transformers`+`peft`) and quantization (`Q4_K_M` GGUF vs `4-bit NF4`) differ.
+
+---
+
+## 📁 Key Experiment V1 Artifacts
+
+- `experiments/v1/` — frozen dataset, manifest, configuration, and checksums.
+- `experiments/sft_v1/adapter/` — trained LoRA adapter.
+- `eval/results_base_v1.json` — original Ollama baseline.
+- `eval/results_sft_v1.json` — controlled SFT evaluation.
+- `eval/comparison_v1.md` — Base vs SFT report.
+- `training/` — training implementation and configuration.
+- `notebooks/01_sft_training.ipynb` — Colab training workflow.
 
 ---
 

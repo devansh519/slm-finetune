@@ -175,3 +175,37 @@ def test_comparison_markdown_separates_hf_controlled_and_ollama_baseline(tmp_pat
     assert "Original Deployment Baseline Reference (Ollama `Q4_K_M`" in md_text
     assert "Q4_K_M" in md_text
     assert "+100.00%" in md_text
+
+
+def test_resolve_device_map_and_inference_invariants():
+    assert eval_hf.resolve_device_map(cuda_available=True) == {"": 0}
+    assert eval_hf.resolve_device_map(cuda_available=False) == "auto"
+
+    # Evaluation parameters & pinned model/revision must remain unchanged
+    assert eval_hf.DEFAULT_BASE_MODEL == "Qwen/Qwen2.5-3B-Instruct"
+    assert eval_hf.DEFAULT_REVISION == "aa8e72537993ba99e69dfaafa59ed015b17504d1"
+    assert eval_hf.DEFAULT_SEED == 42
+    assert eval_hf.DEFAULT_TEMPERATURE == 0.0
+    assert eval_hf.DEFAULT_MAX_NEW_TOKENS == 512
+
+    src = (REPO_ROOT / "eval" / "evaluate_hf.py").read_text(encoding="utf-8")
+    for marker in ["[BOOT]", "[DATA]", "[RUNTIME]", "[TOKENIZER]", "[MODEL]", "[BASE]", "[ADAPTER]", "[SFT]", "[REPORT]", "[DONE]"]:
+        assert marker in src
+
+
+def test_notebook_eval_cell_streams_subprocess_output():
+    nb = json.loads((REPO_ROOT / "notebooks" / "01_sft_training.ipynb").read_text(encoding="utf-8"))
+    eval_cells = [
+        "".join(c.get("source", []))
+        for c in nb["cells"]
+        if c.get("cell_type") == "code"
+        and "evaluate_hf.py" in "".join(c.get("source", []))
+        and "subprocess.Popen" in "".join(c.get("source", []))
+    ]
+    assert len(eval_cells) == 1
+    cell_src = eval_cells[0]
+    assert "stdout=subprocess.PIPE" in cell_src
+    assert "stderr=subprocess.STDOUT" in cell_src
+    assert "process.stdout.readline" in cell_src
+    assert "del globals()[var_name]" in cell_src
+

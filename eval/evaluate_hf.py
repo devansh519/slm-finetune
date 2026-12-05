@@ -19,6 +19,7 @@ import argparse
 import hashlib
 import importlib.metadata as importlib_md
 import json
+import os
 import sys
 import time
 from datetime import datetime, timezone
@@ -288,6 +289,11 @@ def load_hf_tokenizer(
     return tokenizer
 
 
+def resolve_device_map(cuda_available: bool) -> dict[str, int] | str:
+    """Pin all layers to GPU 0 on CUDA to prevent silent CPU offload under device_map='auto'."""
+    return {"": 0} if cuda_available else "auto"
+
+
 def load_hf_base_model(
     model_id: str = DEFAULT_BASE_MODEL,
     revision: str = DEFAULT_REVISION,
@@ -297,11 +303,13 @@ def load_hf_base_model(
     import torch
     from transformers import AutoModelForCausalLM, BitsAndBytesConfig
 
+    device_map = resolve_device_map(torch.cuda.is_available())
+    print(f"[MODEL] Using device_map={device_map!r}, load_in_4bit={load_in_4bit}, attn='sdpa'", flush=True)
     kwargs: dict[str, Any] = {
         "revision": revision,
         "torch_dtype": torch.float16,
         "attn_implementation": "sdpa",
-        "device_map": "auto",
+        "device_map": device_map,
     }
     if load_in_4bit:
         kwargs["quantization_config"] = BitsAndBytesConfig(
@@ -314,6 +322,7 @@ def load_hf_base_model(
     model = AutoModelForCausalLM.from_pretrained(model_id, **kwargs)
     model.eval()
     model.config.use_cache = True
+    print(f"[MODEL] hf_device_map={getattr(model, 'hf_device_map', None)}", flush=True)
     return model
 
 
@@ -357,8 +366,13 @@ def evaluate_hf_model(
     device = next(model.parameters()).device
     scored_rows: list[dict[str, Any]] = []
     n_total = len(test_rows)
+    eval_started = time.perf_counter()
 
-    print(f"\n[EVAL: {label}] Running {n_total} prompts (greedy, temp=0.0, seed={seed})...")
+    print(
+        f"\n[EVAL: {label}] Running {n_total} prompts "
+        f"(greedy, temp=0.0, seed={seed})...",
+        flush=True,
+    )
 
     for idx, row in enumerate(test_rows, 1):
         prompt_messages = row["messages"][:-1]
@@ -407,7 +421,7 @@ def evaluate_hf_model(
             latency_ms = (t1 - t0) * 1000.0
             tps = 0.0
             error_msg = str(exc)
-            print(f"\n  [{label} row {idx:3d}] ERROR: {exc}")
+            print(f"\n  [{label} row {idx:3d}] ERROR: {exc}", flush=True)
 
         scored = score_row(
             row_idx=idx,
@@ -420,10 +434,27 @@ def evaluate_hf_model(
         )
         scored_rows.append(scored)
 
-        if idx % 10 == 0 or idx == n_total:
+        if idx == 1 or idx % 10 == 0 or idx == n_total:
+            elapsed = time.perf_counter() - eval_started
+            avg_per_prompt = elapsed / idx
+            remaining = max(0.0, avg_per_prompt * (n_total - idx))
             vj_pct = sum(1 for r in scored_rows if r["valid_json"]) / idx * 100
             em_pct = sum(1 for r in scored_rows if r["exact_match"]) / idx * 100
-            print(f"  [{label}] {idx:3d}/{n_total} | VJ: {vj_pct:5.1f}% | EM: {em_pct:5.1f}% | {latency_ms:6.0f}ms")
+
+            def format_duration(seconds: float) -> str:
+                seconds = int(round(seconds))
+                minutes, secs = divmod(seconds, 60)
+                hours, minutes = divmod(minutes, 60)
+                return f"{hours:d}:{minutes:02d}:{secs:02d}" if hours else f"{minutes:02d}:{secs:02d}"
+
+            print(
+                f"  [{label}] {idx:3d}/{n_total} ({idx / n_total * 100:5.1f}%)"
+                f" | VJ: {vj_pct:5.1f}% | EM: {em_pct:5.1f}%"
+                f" | last: {latency_ms:6.0f}ms"
+                f" | elapsed: {format_duration(elapsed)}"
+                f" | ETA: {format_duration(remaining)}",
+                flush=True,
+            )
 
     metrics = aggregate_metrics(scored_rows)
     categories = compute_category_breakdown(scored_rows)
@@ -549,21 +580,47 @@ def main() -> None:
     guard_safe_output_path(args.out_json)
     guard_safe_output_path(args.out_md)
 
+    run_started = time.perf_counter()
+
+    print(f"[BOOT] Evaluation process started (PID={os.getpid()})", flush=True)
+    print(f"[BOOT] Python version: {sys.version.split()[0]}", flush=True)
+    print(f"[BOOT] Working directory: {Path.cwd()}", flush=True)
+    print(f"[BOOT] Script path: {Path(__file__).resolve()}", flush=True)
+
+    print("\n[1/6] [DATA] Verifying frozen V1 test dataset...", flush=True)
+    t_step = time.perf_counter()
     test_rows, test_hash = load_and_verify_test_rows(
         test_path=args.data,
         checksums_path=args.checksums,
         expected_count=250,
     )
+    print(
+        f"[DATA] Test data verified: {len(test_rows)} rows | SHA-256: {test_hash[:16]}... "
+        f"({time.perf_counter() - t_step:.2f}s)",
+        flush=True,
+    )
 
+    print("[2/6] [RUNTIME] Collecting runtime information...", flush=True)
+    t_step = time.perf_counter()
     runtime_info = collect_runtime_info()
+    print(f"[RUNTIME] {runtime_info} ({time.perf_counter() - t_step:.2f}s)", flush=True)
+
+    print("[3/6] [TOKENIZER] Starting download/load...", flush=True)
+    t_step = time.perf_counter()
     tokenizer = load_hf_tokenizer(args.base_model, args.revision)
+    print(f"[TOKENIZER] Loaded successfully ({time.perf_counter() - t_step:.2f}s)", flush=True)
+
+    print("[4/6] [MODEL] Starting base model load (4-bit NF4 unless --no-4bit)...", flush=True)
+    t_step = time.perf_counter()
     base_model = load_hf_base_model(
         model_id=args.base_model,
         revision=args.revision,
         load_in_4bit=not args.no_4bit,
     )
+    print(f"[MODEL] Base model loaded successfully ({time.perf_counter() - t_step:.2f}s)", flush=True)
 
     # 1. Evaluate unmodified pinned HF base model
+    print("[BASE] Starting Base evaluation...", flush=True)
     hf_base_res = evaluate_hf_model(
         model=base_model,
         tokenizer=tokenizer,
@@ -575,7 +632,11 @@ def main() -> None:
     )
 
     # 2. Attach frozen PEFT LoRA adapter (is_trainable=False) and evaluate SFT V1
+    print("\n[5/6] [ADAPTER] Starting adapter load...", flush=True)
+    t_step = time.perf_counter()
     sft_model = attach_peft_adapter(base_model, adapter_dir=args.adapter)
+    print(f"[ADAPTER] SFT adapter loaded successfully ({time.perf_counter() - t_step:.2f}s)", flush=True)
+    print("[SFT] Starting SFT evaluation...", flush=True)
     hf_sft_res = evaluate_hf_model(
         model=sft_model,
         tokenizer=tokenizer,
@@ -620,9 +681,12 @@ def main() -> None:
         "ollama_base_v1_reference": ollama_ref,
     }
 
+    print("\n[6/6] [REPORT] Saving evaluation reports...", flush=True)
     json_path, md_path = save_reports(report, args.out_json, args.out_md)
-    print(f"\nSaved JSON report -> {json_path}")
-    print(f"Saved Markdown comparison -> {md_path}")
+    total_elapsed = time.perf_counter() - run_started
+    print(f"[REPORT] Saved JSON report -> {json_path}", flush=True)
+    print(f"[REPORT] Saved Markdown comparison -> {md_path}", flush=True)
+    print(f"[DONE] Evaluation completed in {total_elapsed:.1f}s", flush=True)
 
 
 if __name__ == "__main__":
