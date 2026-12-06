@@ -1,0 +1,985 @@
+{
+  "generated_at_utc": "2026-12-05T13:45:03.214631+00:00",
+  "source_train_path": "C:\\Users\\DEVANSH\\Desktop\\slm-finetune\\experiments\\v1\\dataset\\train.jsonl",
+  "source_train_sha256": "113b191aa9db7a9a9258fdb596735af68d6da45f88759c1469b0765410cb2528",
+  "random_seed": 42,
+  "split_config": {
+    "train_frac": 0.9,
+    "eval_frac": 0.1
+  },
+  "counts": {
+    "source_train_rows": 2000,
+    "accepted_total": 380,
+    "dpo_train": 342,
+    "dpo_eval": 38,
+    "rejected_invalid_candidates": 0,
+    "manual_review_flagged_excluded": 114
+  },
+  "category_counts": {
+    "complete_refusal": 110,
+    "contextual_clues": 90,
+    "grounded_extraction": 90,
+    "tool_call_correctness": 90
+  },
+  "rejection_source_counts": {
+    "curated_contrast": 380
+  },
+  "schema_validation": {
+    "all_accepted_schema_validated": true,
+    "accepted_pass_rate_pct": 100.0
+  },
+  "prompt_overlap_verified_zero": true,
+  "token_length_stats": {
+    "max_prompt_length_limit": 1600,
+    "max_completion_length_limit": 704,
+    "max_length_limit": 2304,
+    "prompt_tokens": {
+      "count": 380,
+      "min": 77,
+      "mean": 176.23,
+      "p95": 823.3,
+      "max": 1306
+    },
+    "chosen_tokens": {
+      "count": 380,
+      "min": 17,
+      "mean": 41.49,
+      "p95": 77.0,
+      "max": 232
+    },
+    "rejected_tokens": {
+      "count": 380,
+      "min": 13,
+      "mean": 40.16,
+      "p95": 70.0,
+      "max": 205
+    },
+    "max_pair_total_tokens": {
+      "count": 380,
+      "min": 98,
+      "mean": 221.98,
+      "p95": 885.0,
+      "max": 1387
+    }
+  },
+  "manual_review_flagged": [
+    {
+      "source_row_index": 98,
+      "source_fingerprint": "c3bc1092ce5a4f66f72cf75d527fac38776928493dde28a74904f2c7b2cecd9d",
+      "reasons": [
+        "meta_provided_in_prompt"
+      ],
+      "needs_manual_review": true
+    },
+    {
+      "source_row_index": 739,
+      "source_fingerprint": "b280697e31daf170b5e5d6fdc1c4b4c181ed675a35bc51ef7814d2630c662902",
+      "reasons": [
+        "non_verbatim_long_string"
+      ],
+      "needs_manual_review": true
+    },
+    {
+      "source_row_index": 1033,
+      "source_fingerprint": "7ef5bb74099232b5d988b93788021fbc5a1081038a032bccacd8e22998471b48",
+      "reasons": [
+        "non_verbatim_long_string"
+      ],
+      "needs_manual_review": true
+    },
+    {
+      "source_row_index": 1915,
+      "source_fingerprint": "81353a7be762a799d5dff832a73c3a92ff54d6585c8e32e8e1124ac339d7e1cf",
+      "reasons": [
+        "non_verbatim_long_string"
+      ],
+      "needs_manual_review": true
+    },
+    {
+      "source_row_index": 1332,
+      "source_fingerprint": "47f97f24e9f712d268a5b74204bbc02498cd2fbee951a7501b3691df54295730",
+      "reasons": [
+        "non_verbatim_long_string"
+      ],
+      "needs_manual_review": true
+    },
+    {
+      "source_row_index": 1333,
+      "source_fingerprint": "f3c22fcc4c03e1b96150a261333aa841b08c31794af9158e81b69076dd0c31ba",
+      "reasons": [
+        "non_verbatim_long_string"
+      ],
+      "needs_manual_review": true
+    },
+    {
+      "source_row_index": 1628,
+      "source_fingerprint": "29fa92d72a1060508ea5cfee02109ee82ec44f61f096eb1745b5aa584d01d4a8",
+      "reasons": [
+        "non_verbatim_long_string"
+      ],
+      "needs_manual_review": true
+    },
+    {
+      "source_row_index": 183,
+      "source_fingerprint": "bfc07ccd654addd6c5f7f5a8085a7a057433a2e154b2b575fa930fb88b189074",
+      "reasons": [
+        "non_verbatim_long_string"
+      ],
+      "needs_manual_review": true
+    },
+    {
+      "source_row_index": 737,
+      "source_fingerprint": "b9f7978993f54f3d780691cd7db149b1568331f3cee94de554f6203ed3334d36",
+      "reasons": [
+        "non_verbatim_long_string"
+      ],
+      "needs_manual_review": true
+    },
+    {
+      "source_row_index": 843,
+      "source_fingerprint": "b19a6d14c448cf9dfc1fc5932ee5fcab8c1d6f0aaaaaab4bedc5a5ca6176bacf",
+      "reasons": [
+        "non_verbatim_long_string"
+      ],
+      "needs_manual_review": true
+    },
+    {
+      "source_row_index": 364,
+      "source_fingerprint": "3d91984475a716ade458adcb0465ba5172f385dd51cb1b9af980daeafd23a191",
+      "reasons": [
+        "non_verbatim_long_string"
+      ],
+      "needs_manual_review": true
+    },
+    {
+      "source_row_index": 1539,
+      "source_fingerprint": "51e1c41b456fa2bc7376e707de748fe8128fbfe13fee85bc39395ff6f7852522",
+      "reasons": [
+        "non_verbatim_long_string"
+      ],
+      "needs_manual_review": true
+    },
+    {
+      "source_row_index": 1426,
+      "source_fingerprint": "d201c8c9713ba484e7e7ac05a3e6c674c1bf1a3871c110f2f2092eb56561bc21",
+      "reasons": [
+        "non_verbatim_long_string"
+      ],
+      "needs_manual_review": true
+    },
+    {
+      "source_row_index": 880,
+      "source_fingerprint": "8c7ee3a73ed32ab21e97adfee1b8aa0da66127a192c57841c3c4ad0d3b5de85f",
+      "reasons": [
+        "non_verbatim_long_string"
+      ],
+      "needs_manual_review": true
+    },
+    {
+      "source_row_index": 1022,
+      "source_fingerprint": "a6fa115ec36f3c94cd33fb6d8fffe1459619b9e524f1977b497d5a0b38fc71ea",
+      "reasons": [
+        "non_verbatim_long_string"
+      ],
+      "needs_manual_review": true
+    },
+    {
+      "source_row_index": 627,
+      "source_fingerprint": "983e20cb27e1abf4fe8697147a2a97e21f7956e31e68d1e8382c5c9072c776bc",
+      "reasons": [
+        "non_verbatim_long_string"
+      ],
+      "needs_manual_review": true
+    },
+    {
+      "source_row_index": 1428,
+      "source_fingerprint": "fa03b8bfccf547b5bbc1b078eeebd90cbba21cdc361fc36593f11c259de74bc2",
+      "reasons": [
+        "non_verbatim_long_string"
+      ],
+      "needs_manual_review": true
+    },
+    {
+      "source_row_index": 177,
+      "source_fingerprint": "27950e3dca36eda596797d6f0e93abe7b6152f7235e1a3f117732257c590c447",
+      "reasons": [
+        "non_verbatim_long_string"
+      ],
+      "needs_manual_review": true
+    },
+    {
+      "source_row_index": 1682,
+      "source_fingerprint": "c69fc96af7c3cf23657996ee9328dfcc6ceec1dd36acbb8fd52594d4c6896fb2",
+      "reasons": [
+        "non_verbatim_long_string"
+      ],
+      "needs_manual_review": true
+    },
+    {
+      "source_row_index": 291,
+      "source_fingerprint": "ced5e403881743ed783635482d2b9586620571a1da9dc1d48e9d279cd22267e0",
+      "reasons": [
+        "non_verbatim_long_string"
+      ],
+      "needs_manual_review": true
+    },
+    {
+      "source_row_index": 1859,
+      "source_fingerprint": "8976dea2e59067428aaaadf7b3706b8bf6037cb34f40af09bba2b54ad96ea95e",
+      "reasons": [
+        "non_verbatim_long_string"
+      ],
+      "needs_manual_review": true
+    },
+    {
+      "source_row_index": 1588,
+      "source_fingerprint": "4e58d1689ccb6cdcc981affa3f469d5755106e6ef87e2e47ef75d64878b192b9",
+      "reasons": [
+        "non_verbatim_long_string"
+      ],
+      "needs_manual_review": true
+    },
+    {
+      "source_row_index": 1440,
+      "source_fingerprint": "288b4e39ae9219270b97277d09ee6b36ce617d15c7baf3fbd2deabf767ded01e",
+      "reasons": [
+        "non_verbatim_long_string"
+      ],
+      "needs_manual_review": true
+    },
+    {
+      "source_row_index": 577,
+      "source_fingerprint": "3448d15b77d05438988b96b07657bd7d78550dd8d150ab7f1fa6188522f59de6",
+      "reasons": [
+        "non_verbatim_long_string"
+      ],
+      "needs_manual_review": true
+    },
+    {
+      "source_row_index": 1282,
+      "source_fingerprint": "7a36f7b30e2b66e8b57edaf8f8616acfe5ef14f12521ef79de8bf52996f2ae1f",
+      "reasons": [
+        "non_verbatim_long_string"
+      ],
+      "needs_manual_review": true
+    },
+    {
+      "source_row_index": 113,
+      "source_fingerprint": "6982825553deb1aaefe862ae27b49fd06097caabba8b116a04a9c6caa17e842c",
+      "reasons": [
+        "non_verbatim_long_string"
+      ],
+      "needs_manual_review": true
+    },
+    {
+      "source_row_index": 662,
+      "source_fingerprint": "cef6dd193be9cece090285e8492b6d08229b1d683aaa8ce38e968322a0162ae9",
+      "reasons": [
+        "non_verbatim_long_string"
+      ],
+      "needs_manual_review": true
+    },
+    {
+      "source_row_index": 1174,
+      "source_fingerprint": "716c3e1379c0488c4f7597d1dd7b3744f4f80bb703f07d5d660baac6f2c654f3",
+      "reasons": [
+        "non_verbatim_long_string",
+        "unstated_path_placeholder"
+      ],
+      "needs_manual_review": true
+    },
+    {
+      "source_row_index": 1089,
+      "source_fingerprint": "08079d6045c50fa258058086c080399b537c7d1b69d57951ceabf486ad5258e8",
+      "reasons": [
+        "non_verbatim_long_string"
+      ],
+      "needs_manual_review": true
+    },
+    {
+      "source_row_index": 934,
+      "source_fingerprint": "1144d882fdd27e946b49e25ed639ee8acab5117bda348e3fb47c39a68cb607f9",
+      "reasons": [
+        "non_verbatim_long_string"
+      ],
+      "needs_manual_review": true
+    },
+    {
+      "source_row_index": 127,
+      "source_fingerprint": "e2f39c578481db9d3bc321b1f84960a9bf48a2b1c8a7bd24813f7263e99362ea",
+      "reasons": [
+        "non_verbatim_long_string"
+      ],
+      "needs_manual_review": true
+    },
+    {
+      "source_row_index": 405,
+      "source_fingerprint": "ca1b41c9e18410fe635c7b7436459eb7f0de0e23e871fd1024cec90af0fbaac8",
+      "reasons": [
+        "non_verbatim_long_string"
+      ],
+      "needs_manual_review": true
+    },
+    {
+      "source_row_index": 514,
+      "source_fingerprint": "9779fc849be527629bc8a67f745237236626599c3431086b215d0bdaa4a17d7c",
+      "reasons": [
+        "non_verbatim_long_string"
+      ],
+      "needs_manual_review": true
+    },
+    {
+      "source_row_index": 729,
+      "source_fingerprint": "7bc6957f1d5c8119acab24f29d13a7d1cfe321fb1b4e996918674fe48900178b",
+      "reasons": [
+        "non_verbatim_long_string"
+      ],
+      "needs_manual_review": true
+    },
+    {
+      "source_row_index": 1271,
+      "source_fingerprint": "1292af0ddd2b3be1a129b5c2e6c5c49730a7e679024f1045a723957a952e6c5c",
+      "reasons": [
+        "non_verbatim_long_string"
+      ],
+      "needs_manual_review": true
+    },
+    {
+      "source_row_index": 1985,
+      "source_fingerprint": "75bd898f5134ffddc34aec665d81299296cf9f0c5ca1f95f4774366b794bed07",
+      "reasons": [
+        "non_verbatim_long_string"
+      ],
+      "needs_manual_review": true
+    },
+    {
+      "source_row_index": 1896,
+      "source_fingerprint": "91b35b911b21c979aa3e7b44ae620a61534f9e1117095161754cbee33a0ce992",
+      "reasons": [
+        "non_verbatim_long_string"
+      ],
+      "needs_manual_review": true
+    },
+    {
+      "source_row_index": 1923,
+      "source_fingerprint": "a5c931a23d5970267a8a0a465ff26742b637982ba7562f009d3900115d563c4e",
+      "reasons": [
+        "non_verbatim_long_string"
+      ],
+      "needs_manual_review": true
+    },
+    {
+      "source_row_index": 1025,
+      "source_fingerprint": "c60363c919f3a4611cd46cee78c2148e6c5a9fb0d79d9e37bb4b4e3a76cfbeb2",
+      "reasons": [
+        "non_verbatim_long_string"
+      ],
+      "needs_manual_review": true
+    },
+    {
+      "source_row_index": 442,
+      "source_fingerprint": "15abcd800af8857ad040dc233c7d943ed3acdb544ce134344e06eb0e75fbb9fe",
+      "reasons": [
+        "non_verbatim_long_string"
+      ],
+      "needs_manual_review": true
+    },
+    {
+      "source_row_index": 384,
+      "source_fingerprint": "3cc361dd1d23b652bd04ee41bede927041391e9e43be9df300ec4a8e77ec0866",
+      "reasons": [
+        "non_verbatim_long_string"
+      ],
+      "needs_manual_review": true
+    },
+    {
+      "source_row_index": 48,
+      "source_fingerprint": "ba83c8cac62cf70c63fd906f9f7db7c79aed6145f74676e8172a49c369406b2e",
+      "reasons": [
+        "non_verbatim_long_string"
+      ],
+      "needs_manual_review": true
+    },
+    {
+      "source_row_index": 445,
+      "source_fingerprint": "0edc85de0867114c2c6610b3c56d9b47250698b493ff27dad12e3e57fe4da56e",
+      "reasons": [
+        "non_verbatim_long_string"
+      ],
+      "needs_manual_review": true
+    },
+    {
+      "source_row_index": 1883,
+      "source_fingerprint": "eee82226481821f15961f9c9083221dc559cfbece54faaf7a382fe36182a3f17",
+      "reasons": [
+        "non_verbatim_long_string"
+      ],
+      "needs_manual_review": true
+    },
+    {
+      "source_row_index": 605,
+      "source_fingerprint": "9d704b3a3b5f020deacd1316b8dbce0171aecf254e8db60205dcdbd99d1393da",
+      "reasons": [
+        "non_verbatim_long_string"
+      ],
+      "needs_manual_review": true
+    },
+    {
+      "source_row_index": 1863,
+      "source_fingerprint": "b5a732ca033285a0c865197bb33e0efe08c3f277810353e77f40d653a4e55d78",
+      "reasons": [
+        "non_verbatim_long_string"
+      ],
+      "needs_manual_review": true
+    },
+    {
+      "source_row_index": 1543,
+      "source_fingerprint": "5b4bbb8d3c62265ad251e54cf633273a17078143ffa13b538cb66ae0389fb980",
+      "reasons": [
+        "non_verbatim_long_string"
+      ],
+      "needs_manual_review": true
+    },
+    {
+      "source_row_index": 854,
+      "source_fingerprint": "1ef8252b597937290be2b3271272f41e2947dee950d9f71b21e9aee399129698",
+      "reasons": [
+        "non_verbatim_long_string"
+      ],
+      "needs_manual_review": true
+    },
+    {
+      "source_row_index": 1021,
+      "source_fingerprint": "c08a92f7171b0b2c33e2e9a220683b7b65bcd34ed231c8382ad0c533a66d8066",
+      "reasons": [
+        "non_verbatim_long_string"
+      ],
+      "needs_manual_review": true
+    },
+    {
+      "source_row_index": 552,
+      "source_fingerprint": "d70236df5874ce6b1c560733f0244172ec929152d61cd410e9d48c2c50c379c6",
+      "reasons": [
+        "non_verbatim_long_string"
+      ],
+      "needs_manual_review": true
+    },
+    {
+      "source_row_index": 594,
+      "source_fingerprint": "df2b584feb2e759345a6948feed68a3c09a0a072ad186eb495ea0c1be38281b9",
+      "reasons": [
+        "non_verbatim_long_string"
+      ],
+      "needs_manual_review": true
+    },
+    {
+      "source_row_index": 1638,
+      "source_fingerprint": "270a19d99adcfb9c7970c08baaf7aaa5be2ecfdc64ee7809e628c2b61b77a5ab",
+      "reasons": [
+        "non_verbatim_long_string"
+      ],
+      "needs_manual_review": true
+    },
+    {
+      "source_row_index": 1007,
+      "source_fingerprint": "ace41541599297ce24d99c4e94c1b053ada03736d81a38b02e0229978fa05b68",
+      "reasons": [
+        "non_verbatim_long_string"
+      ],
+      "needs_manual_review": true
+    },
+    {
+      "source_row_index": 1351,
+      "source_fingerprint": "22eca95ae32aef0cffcbd33ee57e282629b867ab8b6fc03efd7a9d88992c9870",
+      "reasons": [
+        "non_verbatim_long_string"
+      ],
+      "needs_manual_review": true
+    },
+    {
+      "source_row_index": 674,
+      "source_fingerprint": "a91b4ae109e6280ef8c92190e10795bf68a930ce6e4b2cd347fc4b220d2d1ad0",
+      "reasons": [
+        "non_verbatim_long_string"
+      ],
+      "needs_manual_review": true
+    },
+    {
+      "source_row_index": 1996,
+      "source_fingerprint": "21dad6ebf955ee18c7ae7fc181fc59b34a6a85af73ce7b99a3313eaba13ce7aa",
+      "reasons": [
+        "non_verbatim_long_string"
+      ],
+      "needs_manual_review": true
+    },
+    {
+      "source_row_index": 711,
+      "source_fingerprint": "e0c0d2aab2b62611055191396b44dad30796c9f0761488788d69c76b0979f3c7",
+      "reasons": [
+        "non_verbatim_long_string"
+      ],
+      "needs_manual_review": true
+    },
+    {
+      "source_row_index": 1845,
+      "source_fingerprint": "95831b488fb70e1cb1be4c6c42c0ea8b1dde8618d8ce8d5566f90cafa6de0e53",
+      "reasons": [
+        "non_verbatim_long_string"
+      ],
+      "needs_manual_review": true
+    },
+    {
+      "source_row_index": 186,
+      "source_fingerprint": "52a59522c3b093bba5129368a4a960ec09c173f68f6113b7095986e1e4a10da9",
+      "reasons": [
+        "non_verbatim_long_string"
+      ],
+      "needs_manual_review": true
+    },
+    {
+      "source_row_index": 180,
+      "source_fingerprint": "2fdbf0c3935af83853c7a1ba6d8291f26f0769c62d74abec2dffa1425c37c47c",
+      "reasons": [
+        "non_verbatim_long_string"
+      ],
+      "needs_manual_review": true
+    },
+    {
+      "source_row_index": 1680,
+      "source_fingerprint": "d561b53b3b7454ca966bd9aa2453fc0d87b201fc8be457792521784d1771f6ca",
+      "reasons": [
+        "non_verbatim_long_string"
+      ],
+      "needs_manual_review": true
+    },
+    {
+      "source_row_index": 857,
+      "source_fingerprint": "0c38e21e3d58286b1b4a690c2a48d68103002e3ccf5997c958b56c5a66892a62",
+      "reasons": [
+        "non_verbatim_long_string"
+      ],
+      "needs_manual_review": true
+    },
+    {
+      "source_row_index": 296,
+      "source_fingerprint": "96822c462e40197cc33381e228fe7e052b418b48c2c3984a5f26d30cc767f496",
+      "reasons": [
+        "non_verbatim_long_string"
+      ],
+      "needs_manual_review": true
+    },
+    {
+      "source_row_index": 170,
+      "source_fingerprint": "a2c7e494fbd388d3922a77385c10ae4a3cba36aae06a51e445203890011533ca",
+      "reasons": [
+        "non_verbatim_long_string"
+      ],
+      "needs_manual_review": true
+    },
+    {
+      "source_row_index": 1106,
+      "source_fingerprint": "bd0e9a4354214e8cee85dd8f7c6ae850017d9a449f27f1e25e58b37141189556",
+      "reasons": [
+        "non_verbatim_long_string"
+      ],
+      "needs_manual_review": true
+    },
+    {
+      "source_row_index": 609,
+      "source_fingerprint": "13808e1cf51873883913f34b444c7dfbcb77ff8f16e0b6ea93f1707a7f187934",
+      "reasons": [
+        "unstated_path_placeholder"
+      ],
+      "needs_manual_review": true
+    },
+    {
+      "source_row_index": 1458,
+      "source_fingerprint": "455f433cb5b6bc8ccded55ad5a97b6d907a25ad72f3e9c6ff74bfb6aac29b618",
+      "reasons": [
+        "non_verbatim_long_string"
+      ],
+      "needs_manual_review": true
+    },
+    {
+      "source_row_index": 903,
+      "source_fingerprint": "312038de79784ded6a52640c92ac1149a43cb149d27d0658f31d0e0af3d0c634",
+      "reasons": [
+        "non_verbatim_long_string"
+      ],
+      "needs_manual_review": true
+    },
+    {
+      "source_row_index": 981,
+      "source_fingerprint": "bb3580570b6ab9106594a4e25d27153742d598a0b8907c707561a94e62e43f97",
+      "reasons": [
+        "non_verbatim_long_string"
+      ],
+      "needs_manual_review": true
+    },
+    {
+      "source_row_index": 1075,
+      "source_fingerprint": "7e7f8a01d0f538df687c22ccb4217316caef7d4c899010a2ea983fc2f3cc6865",
+      "reasons": [
+        "non_verbatim_long_string"
+      ],
+      "needs_manual_review": true
+    },
+    {
+      "source_row_index": 1903,
+      "source_fingerprint": "006228a8e4f8285f2e9fe822903d540e5dfec6037e48c626be0ac6be880f58f2",
+      "reasons": [
+        "non_verbatim_long_string"
+      ],
+      "needs_manual_review": true
+    },
+    {
+      "source_row_index": 1160,
+      "source_fingerprint": "6484cf17638249978e7fbfc15b842f0cfa5deafb27cf07e6696c3288cb4823a3",
+      "reasons": [
+        "non_verbatim_long_string"
+      ],
+      "needs_manual_review": true
+    },
+    {
+      "source_row_index": 407,
+      "source_fingerprint": "81f6c148fdc76d32a3622744fe901dda789ed923efa053e9a550b36252e28122",
+      "reasons": [
+        "non_verbatim_long_string"
+      ],
+      "needs_manual_review": true
+    },
+    {
+      "source_row_index": 1363,
+      "source_fingerprint": "7467ec7ea9f8c3a8726e332b409c47b23fdaf46919e124e128507462e0c5d02f",
+      "reasons": [
+        "non_verbatim_long_string"
+      ],
+      "needs_manual_review": true
+    },
+    {
+      "source_row_index": 1451,
+      "source_fingerprint": "478f4973b5a50504658a59f577c0c1e60128f9fb06fd60802119c76b86bd7ba2",
+      "reasons": [
+        "non_verbatim_long_string"
+      ],
+      "needs_manual_review": true
+    },
+    {
+      "source_row_index": 1404,
+      "source_fingerprint": "d4ce3eabc9378e36eeb7af6e83f1c093f8e0f32dfc8490898f41d53ba6db6e02",
+      "reasons": [
+        "non_verbatim_long_string"
+      ],
+      "needs_manual_review": true
+    },
+    {
+      "source_row_index": 798,
+      "source_fingerprint": "0fd2ca11824f1975feb85ee455045c254e5c3ba48756e75f94f800b713ee76b9",
+      "reasons": [
+        "non_verbatim_long_string"
+      ],
+      "needs_manual_review": true
+    },
+    {
+      "source_row_index": 1068,
+      "source_fingerprint": "2fbbf6e2cfc350605b8d1a36ead2e853cfd3ed6554f077fdb51deee7d6f9044d",
+      "reasons": [
+        "non_verbatim_long_string"
+      ],
+      "needs_manual_review": true
+    },
+    {
+      "source_row_index": 531,
+      "source_fingerprint": "d9f4e66ebe111e6f6e97017c14ab46de3fa387202c89adee95ccdd3baa9cda71",
+      "reasons": [
+        "non_verbatim_long_string"
+      ],
+      "needs_manual_review": true
+    },
+    {
+      "source_row_index": 914,
+      "source_fingerprint": "d3e899347c0b7842a078c85530ae6d4d51577e7164030b1630f68d22050f5281",
+      "reasons": [
+        "non_verbatim_long_string"
+      ],
+      "needs_manual_review": true
+    },
+    {
+      "source_row_index": 12,
+      "source_fingerprint": "fb2525c96c533234c6b7ce4a9d43a837f4d9f2afb05233ba4e705bc8cb80a5f0",
+      "reasons": [
+        "non_verbatim_long_string"
+      ],
+      "needs_manual_review": true
+    },
+    {
+      "source_row_index": 1047,
+      "source_fingerprint": "ad7c1ba734d4d1fd1a89b57985e4bdbaebcee2e64eca922d0220063befdac294",
+      "reasons": [
+        "non_verbatim_long_string"
+      ],
+      "needs_manual_review": true
+    },
+    {
+      "source_row_index": 906,
+      "source_fingerprint": "4cf0e0086669ac79948427a8c94f4875d9b4156ee8e63115fd8df7f4b0d54566",
+      "reasons": [
+        "non_verbatim_long_string"
+      ],
+      "needs_manual_review": true
+    },
+    {
+      "source_row_index": 1500,
+      "source_fingerprint": "f19fd481905fd3668fa04fa744ea60a493bcbc28a2c6a4aa1b3a6c451db8fd10",
+      "reasons": [
+        "non_verbatim_long_string"
+      ],
+      "needs_manual_review": true
+    },
+    {
+      "source_row_index": 1188,
+      "source_fingerprint": "95c97e8f6a2263381ab2a14b774faba5ee2983e33c5b816638f35079a9a380b2",
+      "reasons": [
+        "non_verbatim_long_string"
+      ],
+      "needs_manual_review": true
+    },
+    {
+      "source_row_index": 1166,
+      "source_fingerprint": "18be759ecd2e428547868b527ddc38c4be76130283e9de2d8644464dab325689",
+      "reasons": [
+        "non_verbatim_long_string"
+      ],
+      "needs_manual_review": true
+    },
+    {
+      "source_row_index": 357,
+      "source_fingerprint": "a0d6b6b119c4234de89e78347a3b7686e451cff0f78c9b305c997509ef2ad2d5",
+      "reasons": [
+        "unstated_path_placeholder"
+      ],
+      "needs_manual_review": true
+    },
+    {
+      "source_row_index": 1636,
+      "source_fingerprint": "885b4045315dba657a7a57cf219837a6f63f9bc452cb81a1b146c081e0a7790a",
+      "reasons": [
+        "non_verbatim_long_string"
+      ],
+      "needs_manual_review": true
+    },
+    {
+      "source_row_index": 837,
+      "source_fingerprint": "af39673703da0875d4313a158eddfd84c282ee6dd7abe3c86b3de93ec519a552",
+      "reasons": [
+        "non_verbatim_long_string"
+      ],
+      "needs_manual_review": true
+    },
+    {
+      "source_row_index": 1190,
+      "source_fingerprint": "0de1c65b3e6ecb53cbd509665159f858f2ad4b67c909a74b75e264ff310640ef",
+      "reasons": [
+        "non_verbatim_long_string"
+      ],
+      "needs_manual_review": true
+    },
+    {
+      "source_row_index": 1392,
+      "source_fingerprint": "66b797c56ec02ba231937ac31ec85063c04132d06691cb0a1c075eb500fbf042",
+      "reasons": [
+        "non_verbatim_long_string"
+      ],
+      "needs_manual_review": true
+    },
+    {
+      "source_row_index": 333,
+      "source_fingerprint": "5d7d292d3b588d65f1e78e83f107615078523c7f75f9e7fa81be3c9cad875848",
+      "reasons": [
+        "non_verbatim_long_string"
+      ],
+      "needs_manual_review": true
+    },
+    {
+      "source_row_index": 1800,
+      "source_fingerprint": "022ca2becf9fcb3038a32cd76f6aa7293938611bf1cd45ca41c2e5032d380a19",
+      "reasons": [
+        "non_verbatim_long_string"
+      ],
+      "needs_manual_review": true
+    },
+    {
+      "source_row_index": 757,
+      "source_fingerprint": "348353ac747cfb171251863509b54a9edf28958a201bed41be917d5cb928cbce",
+      "reasons": [
+        "non_verbatim_long_string"
+      ],
+      "needs_manual_review": true
+    },
+    {
+      "source_row_index": 1572,
+      "source_fingerprint": "f91ea6a73aca6e255e5e694e3f0f86ab7758bb9dd82386ae41967a040634a3f1",
+      "reasons": [
+        "non_verbatim_long_string"
+      ],
+      "needs_manual_review": true
+    },
+    {
+      "source_row_index": 977,
+      "source_fingerprint": "589a83daeb1ae6d563dc574c9d764644620725c6ef74c484626bcd509d3ecabc",
+      "reasons": [
+        "non_verbatim_long_string"
+      ],
+      "needs_manual_review": true
+    },
+    {
+      "source_row_index": 643,
+      "source_fingerprint": "41e0e8459f06e67c52b2293e3bb8e5459f0f2642694946fa91e86d7fa759f988",
+      "reasons": [
+        "non_verbatim_long_string"
+      ],
+      "needs_manual_review": true
+    },
+    {
+      "source_row_index": 5,
+      "source_fingerprint": "54a1dc4231f3c4462220be7d5c44b4f011e503a1bf44592820bea62d8815e90e",
+      "reasons": [
+        "non_verbatim_long_string"
+      ],
+      "needs_manual_review": true
+    },
+    {
+      "source_row_index": 512,
+      "source_fingerprint": "2d3993130f98873e56e7507924122bc422f8abb478382f00e6187bec4dbf0397",
+      "reasons": [
+        "non_verbatim_long_string"
+      ],
+      "needs_manual_review": true
+    },
+    {
+      "source_row_index": 393,
+      "source_fingerprint": "a764973a79c4e30b4e0411e9a5f6648abca4002f16b2aaf0b39c1e5cc030e240",
+      "reasons": [
+        "non_verbatim_long_string"
+      ],
+      "needs_manual_review": true
+    },
+    {
+      "source_row_index": 995,
+      "source_fingerprint": "674d670a82e09e64c622e510049b4f8ad5afdffd5fcb3aaeb128b1b74ff9a432",
+      "reasons": [
+        "non_verbatim_long_string"
+      ],
+      "needs_manual_review": true
+    },
+    {
+      "source_row_index": 1376,
+      "source_fingerprint": "be6710b24d8732973960f805759b1956400d97e79522b03a85d61894d93a0a0d",
+      "reasons": [
+        "non_verbatim_long_string"
+      ],
+      "needs_manual_review": true
+    },
+    {
+      "source_row_index": 867,
+      "source_fingerprint": "b8f6b8801885d37a9c4c70bc88bb78300bc15249e793ed16ebf3000e4227d5f2",
+      "reasons": [
+        "non_verbatim_long_string"
+      ],
+      "needs_manual_review": true
+    },
+    {
+      "source_row_index": 515,
+      "source_fingerprint": "309c83d378fd8262d971f61a6612f772f8d005ad3f961ae189323b408aee3b09",
+      "reasons": [
+        "non_verbatim_long_string"
+      ],
+      "needs_manual_review": true
+    },
+    {
+      "source_row_index": 225,
+      "source_fingerprint": "92f2e4d3182b3f77b111309d8c1de06e80e204a41652e603b22f6b7d18107913",
+      "reasons": [
+        "non_verbatim_long_string"
+      ],
+      "needs_manual_review": true
+    },
+    {
+      "source_row_index": 97,
+      "source_fingerprint": "f38a00517d9a456c952bdb5263ed9e38d0579067f1af94391a1402f105a30886",
+      "reasons": [
+        "non_verbatim_long_string"
+      ],
+      "needs_manual_review": true
+    },
+    {
+      "source_row_index": 1881,
+      "source_fingerprint": "ebaa692ab7c6b996275237bade67994c583c33732b9af96d08b7b0cde988120f",
+      "reasons": [
+        "non_verbatim_long_string"
+      ],
+      "needs_manual_review": true
+    },
+    {
+      "source_row_index": 665,
+      "source_fingerprint": "a6b63bf62eb816bc53a8c25045bae38be61afcfc5384db3f6acaf09ee4e7999f",
+      "reasons": [
+        "non_verbatim_long_string"
+      ],
+      "needs_manual_review": true
+    },
+    {
+      "source_row_index": 450,
+      "source_fingerprint": "6c3cbf90a58878b04fa76615a4bb1333e434aaabfe3e6e9bf90d8694d6646651",
+      "reasons": [
+        "non_verbatim_long_string"
+      ],
+      "needs_manual_review": true
+    },
+    {
+      "source_row_index": 553,
+      "source_fingerprint": "41db989983c705a59f4168ce9d7fa6a32a0fde8eb25dca8c94e710867815f8dc",
+      "reasons": [
+        "non_verbatim_long_string"
+      ],
+      "needs_manual_review": true
+    },
+    {
+      "source_row_index": 759,
+      "source_fingerprint": "ddc0fa36b918b60521c33e446eeaaf3f7855f86b86a37c9d7236577512086521",
+      "reasons": [
+        "non_verbatim_long_string"
+      ],
+      "needs_manual_review": true
+    },
+    {
+      "source_row_index": 1237,
+      "source_fingerprint": "49be740782d9d7e26742f8d700a145fbe891e1114879280fc6681f36cdf02c50",
+      "reasons": [
+        "non_verbatim_long_string"
+      ],
+      "needs_manual_review": true
+    },
+    {
+      "source_row_index": 190,
+      "source_fingerprint": "49b5db2f405bc69aaa25b0e4282a02191304c48402db6c3c37e7fb3dc123863d",
+      "reasons": [
+        "non_verbatim_long_string"
+      ],
+      "needs_manual_review": true
+    },
+    {
+      "source_row_index": 1509,
+      "source_fingerprint": "386cade789d657551943e736af36d34739b6ac04c7b08842f96d7b1ac0744be1",
+      "reasons": [
+        "non_verbatim_long_string"
+      ],
+      "needs_manual_review": true
+    }
+  ],
+  "rejected_invalid_samples": [],
+  "pair_dataset_hashes": {
+    "dpo_pairs_train": "973029dc0dcdf0119bb794447aadcc312b44f4b97af036bc9f43224bf6c3cebf",
+    "dpo_pairs_eval": "5d111848f1472df5f66c6ad1480b20a0d0ac0866af751048d9decd810ab931dc"
+  }
+}

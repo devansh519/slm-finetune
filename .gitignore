@@ -1,22 +1,59 @@
-@"
-# Python & Environments
+# Python caches and environments
 __pycache__/
 *.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
 .venv/
 venv/
+env/
+
+# Secrets
 .env
+.env.*
+!.env.example
 
-# Large Model Weights & Checkpoints (keep GGUF/adapters out of Git)
-*.gguf
-*.safetensors
-*.bin
-*.pt
-adapters/
-outputs/
-unsloth_compiled_cache/
-
-# Raw HF cache & OS junk
-data/raw/
+# IDE and OS
+.vscode/
+.idea/
+.ipynb_checkpoints/
 .DS_Store
 Thumbs.db
-"@ | Out-File -FilePath .gitignore -Encoding utf8
+
+# Model weights and checkpoints
+*.gguf
+*.safetensors
+*.pt
+*.pth
+*.bin
+*.ckpt
+
+# SFT generated artifacts
+experiments/sft_v1/adapter/
+experiments/sft_v1/checkpoint-*/
+experiments/sft_v1/preprocessed/
+experiments/sft_v1/trainer_state.json
+experiments/sft_v1/training_logs.json
+experiments/sft_v1/package_versions.json
+experiments/sft_v1/dataset_hashes.json
+experiments/sft_v1/preprocessing_report.json
+
+# DPO generated rollouts and analysis
+experiments/dpo_v1/sft_rollouts*.jsonl
+experiments/dpo_v1/sft_rollout*analysis*.json
+
+# Generated audit and analysis reports
+experiments/dpo_v1/*report*.md
+experiments/dpo_v1/*audit*.md
+experiments/sft_v1/error_analysis*.md
+experiments/sft_preflight/
+
+# Protected backup and temporary files
+experiments/pre_fix_backup/
+project_tree*.txt
+*.log
+*.tmp
+*.bak
+
+# Raw downloaded data
+data/raw/
