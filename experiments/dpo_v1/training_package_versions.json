@@ -1,0 +1,16 @@
+{
+  "python": "3.13.16",
+  "torch": "2.14.1+cu130",
+  "transformers": "4.57.6",
+  "trl": "0.29.1",
+  "peft": "0.22.0",
+  "bitsandbytes": "0.50.2",
+  "accelerate": "1.16.0",
+  "datasets": "4.8.5",
+  "huggingface_hub": "0.36.2",
+  "tokenizers": "0.22.2",
+  "cuda_available": true,
+  "gpu_name": "Tesla T4",
+  "gpu_compute_capability": "7.5",
+  "gpu_vram_gb": 14.56
+}

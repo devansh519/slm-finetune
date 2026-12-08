@@ -1,0 +1,72 @@
+experiment_name: dpo_v1
+output_dir: experiments/dpo_v1/adapter
+checkpoint_dir: experiments/dpo_v1/checkpoints
+metadata_dir: experiments/dpo_v1
+seed: 42
+
+model:
+  model_id: Qwen/Qwen2.5-3B-Instruct
+  revision: aa8e72537993ba99e69dfaafa59ed015b17504d1
+  sft_adapter_dir: experiments/sft_v1/adapter
+  attn_implementation: sdpa
+  torch_dtype: float16
+  use_cache: false
+
+quantization:
+  load_in_4bit: true
+  bnb_4bit_quant_type: nf4
+  bnb_4bit_use_double_quant: true
+  bnb_4bit_compute_dtype: float16
+
+dpo_adapters:
+  ref_policy_mode: trl_native_peft_ref
+  policy_adapter_name: default
+  ref_adapter_name: ref
+  expected_eos_token: "<|im_end|>"
+  expected_eos_token_id: 151645
+  expected_pad_token: "<|endoftext|>"
+  expected_pad_token_id: 151643
+
+data:
+  train_file: experiments/dpo_v1/dpo_pairs_train.jsonl
+  eval_file: experiments/dpo_v1/dpo_pairs_eval.jsonl
+  manifest_file: experiments/dpo_v1/dpo_pairs_manifest.json
+  source_train_file: experiments/v1/dataset/train.jsonl
+  v1_checksums_file: experiments/v1/checksums.sha256
+  expected_train_count: 349
+  expected_eval_count: 38
+  expected_total_count: 387
+  max_prompt_length: 1600
+  max_completion_length: 704
+  max_length: 2304
+
+training:
+  beta: 0.1
+  loss_type: sigmoid
+  # Safe default on T4 + TRL 0.29.1: prevents ref precomputation before post-init BF16->FP32/FP16 restoration
+  precompute_ref_log_probs: false
+  learning_rate: 1.0e-5
+  fallback_learning_rate: 5.0e-6
+  lr_scheduler_type: cosine
+  warmup_ratio: 0.1
+  num_train_epochs: 1
+  per_device_train_batch_size: 1
+  per_device_eval_batch_size: 1
+  gradient_accumulation_steps: 8
+  max_grad_norm: 0.3
+  fp16: true
+  bf16: false
+  optim: paged_adamw_8bit
+  gradient_checkpointing: true
+  gradient_checkpointing_kwargs:
+    use_reentrant: false
+  eval_strategy: steps
+  eval_steps: 11
+  save_strategy: steps
+  save_steps: 11
+  save_total_limit: 2
+  load_best_model_at_end: true
+  metric_for_best_model: eval_loss
+  greater_is_better: false
+  logging_steps: 5
+  report_to: none

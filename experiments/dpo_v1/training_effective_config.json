@@ -1,0 +1,119 @@
+{
+  "config": {
+    "experiment_name": "dpo_v1",
+    "output_dir": "experiments/dpo_v1/adapter",
+    "checkpoint_dir": "experiments/dpo_v1/checkpoints",
+    "metadata_dir": "experiments/dpo_v1",
+    "seed": 42,
+    "model": {
+      "model_id": "Qwen/Qwen2.5-3B-Instruct",
+      "revision": "aa8e72537993ba99e69dfaafa59ed015b17504d1",
+      "sft_adapter_dir": "experiments/sft_v1/adapter",
+      "attn_implementation": "sdpa",
+      "torch_dtype": "float16",
+      "use_cache": false
+    },
+    "quantization": {
+      "load_in_4bit": true,
+      "bnb_4bit_quant_type": "nf4",
+      "bnb_4bit_use_double_quant": true,
+      "bnb_4bit_compute_dtype": "float16"
+    },
+    "dpo_adapters": {
+      "ref_policy_mode": "trl_native_peft_ref",
+      "policy_adapter_name": "default",
+      "ref_adapter_name": "ref",
+      "expected_eos_token": "<|im_end|>",
+      "expected_eos_token_id": 151645,
+      "expected_pad_token": "<|endoftext|>",
+      "expected_pad_token_id": 151643
+    },
+    "data": {
+      "train_file": "experiments/dpo_v1/dpo_pairs_train.jsonl",
+      "eval_file": "experiments/dpo_v1/dpo_pairs_eval.jsonl",
+      "manifest_file": "experiments/dpo_v1/dpo_pairs_manifest.json",
+      "source_train_file": "experiments/v1/dataset/train.jsonl",
+      "v1_checksums_file": "experiments/v1/checksums.sha256",
+      "expected_train_count": 349,
+      "expected_eval_count": 38,
+      "expected_total_count": 387,
+      "max_prompt_length": 1600,
+      "max_completion_length": 704,
+      "max_length": 2304
+    },
+    "training": {
+      "beta": 0.1,
+      "loss_type": "sigmoid",
+      "precompute_ref_log_probs": false,
+      "learning_rate": 1e-05,
+      "fallback_learning_rate": 5e-06,
+      "lr_scheduler_type": "cosine",
+      "warmup_ratio": 0.1,
+      "num_train_epochs": 1,
+      "per_device_train_batch_size": 1,
+      "per_device_eval_batch_size": 1,
+      "gradient_accumulation_steps": 8,
+      "max_grad_norm": 0.3,
+      "fp16": true,
+      "bf16": false,
+      "optim": "paged_adamw_8bit",
+      "gradient_checkpointing": true,
+      "gradient_checkpointing_kwargs": {
+        "use_reentrant": false
+      },
+      "eval_strategy": "steps",
+      "eval_steps": 11,
+      "save_strategy": "steps",
+      "save_steps": 11,
+      "save_total_limit": 2,
+      "load_best_model_at_end": true,
+      "metric_for_best_model": "eval_loss",
+      "greater_is_better": false,
+      "logging_steps": 5,
+      "report_to": "none"
+    }
+  },
+  "trl_compatibility": {
+    "has_model_adapter_name_arg": false,
+    "has_ref_adapter_name_arg": false,
+    "has_native_peft_ref_creation": true,
+    "has_use_adapter_ref_routing": true,
+    "has_quantized_bf16_cast": true,
+    "has_precompute_ref_log_probs": true,
+    "has_beta": true,
+    "has_loss_type": true,
+    "has_max_length": true,
+    "has_max_prompt_length": false,
+    "has_max_completion_length": false,
+    "has_warmup_ratio": true,
+    "tokenizer_arg": "processing_class",
+    "eval_strategy_arg": "eval_strategy",
+    "trainer_has_ref_model": true
+  },
+  "dtype_report": {
+    "active_adapter_after_trl_init": "default",
+    "active_adapter_after_restore": "default",
+    "adapters_in_peft_config": [
+      "default",
+      "ref"
+    ],
+    "raw_policy_dtypes_after_trl_init": [
+      "torch.bfloat16"
+    ],
+    "raw_ref_dtypes_after_trl_init": [
+      "torch.float32"
+    ],
+    "restored_policy_dtype": "torch.float32",
+    "restored_ref_dtype": "torch.float32",
+    "policy_trainable_params": 29933568,
+    "policy_trainable_tensors": 504,
+    "ref_frozen_params": 29933568,
+    "ref_frozen_tensors": 504
+  },
+  "step0_parity": {
+    "default_vs_sft_weight_max_diff": 0.0,
+    "ref_vs_default_weight_max_diff": 0.0,
+    "step0_default_vs_ref_logits_max_diff": 0.0,
+    "step0_ref_vs_untrained_base_logits_max_diff": 25.572941
+  }
+}
