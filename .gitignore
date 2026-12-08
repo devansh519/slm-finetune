@@ -60,3 +60,5 @@ project_tree*.txt
 *.log
 *.tmp
 *.bak
+
+models/*.gguf
