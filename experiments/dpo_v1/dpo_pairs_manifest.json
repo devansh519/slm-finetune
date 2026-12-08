@@ -1,5 +1,5 @@
 {
-  "generated_at_utc": "2026-12-05T13:45:03.214631+00:00",
+  "generated_at_utc": "2026-12-07T10:59:01.581762+00:00",
   "source_train_path": "C:\\Users\\DEVANSH\\Desktop\\slm-finetune\\experiments\\v1\\dataset\\train.jsonl",
   "source_train_sha256": "113b191aa9db7a9a9258fdb596735af68d6da45f88759c1469b0765410cb2528",
   "random_seed": 42,
@@ -9,20 +9,21 @@
   },
   "counts": {
     "source_train_rows": 2000,
-    "accepted_total": 380,
-    "dpo_train": 342,
+    "accepted_total": 387,
+    "dpo_train": 349,
     "dpo_eval": 38,
     "rejected_invalid_candidates": 0,
-    "manual_review_flagged_excluded": 114
+    "manual_review_flagged_excluded": 112
   },
   "category_counts": {
-    "complete_refusal": 110,
+    "complete_refusal": 114,
     "contextual_clues": 90,
     "grounded_extraction": 90,
-    "tool_call_correctness": 90
+    "tool_call_correctness": 93
   },
   "rejection_source_counts": {
-    "curated_contrast": 380
+    "curated_contrast": 379,
+    "sft_rollout": 8
   },
   "schema_validation": {
     "all_accepted_schema_validated": true,
@@ -34,31 +35,31 @@
     "max_completion_length_limit": 704,
     "max_length_limit": 2304,
     "prompt_tokens": {
-      "count": 380,
+      "count": 387,
       "min": 77,
-      "mean": 176.23,
-      "p95": 823.3,
+      "mean": 180.03,
+      "p95": 855.7,
       "max": 1306
     },
     "chosen_tokens": {
-      "count": 380,
+      "count": 387,
       "min": 17,
-      "mean": 41.49,
+      "mean": 42.52,
       "p95": 77.0,
-      "max": 232
+      "max": 333
     },
     "rejected_tokens": {
-      "count": 380,
+      "count": 387,
       "min": 13,
-      "mean": 40.16,
+      "mean": 42.21,
       "p95": 70.0,
-      "max": 205
+      "max": 513
     },
     "max_pair_total_tokens": {
-      "count": 380,
+      "count": 387,
       "min": 98,
-      "mean": 221.98,
-      "p95": 885.0,
+      "mean": 227.75,
+      "p95": 914.6,
       "max": 1387
     }
   },
@@ -122,14 +123,6 @@
     {
       "source_row_index": 183,
       "source_fingerprint": "bfc07ccd654addd6c5f7f5a8085a7a057433a2e154b2b575fa930fb88b189074",
-      "reasons": [
-        "non_verbatim_long_string"
-      ],
-      "needs_manual_review": true
-    },
-    {
-      "source_row_index": 737,
-      "source_fingerprint": "b9f7978993f54f3d780691cd7db149b1568331f3cee94de554f6203ed3334d36",
       "reasons": [
         "non_verbatim_long_string"
       ],
@@ -849,14 +842,6 @@
       "needs_manual_review": true
     },
     {
-      "source_row_index": 512,
-      "source_fingerprint": "2d3993130f98873e56e7507924122bc422f8abb478382f00e6187bec4dbf0397",
-      "reasons": [
-        "non_verbatim_long_string"
-      ],
-      "needs_manual_review": true
-    },
-    {
       "source_row_index": 393,
       "source_fingerprint": "a764973a79c4e30b4e0411e9a5f6648abca4002f16b2aaf0b39c1e5cc030e240",
       "reasons": [
@@ -979,7 +964,34 @@
   ],
   "rejected_invalid_samples": [],
   "pair_dataset_hashes": {
-    "dpo_pairs_train": "973029dc0dcdf0119bb794447aadcc312b44f4b97af036bc9f43224bf6c3cebf",
+    "dpo_pairs_train": "b16015cff6fef12bc8dd2340fb30e1a2832de4b95c5c08374d0072a18b6f4ca1",
     "dpo_pairs_eval": "5d111848f1472df5f66c6ad1480b20a0d0ac0866af751048d9decd810ab931dc"
+  },
+  "phase_4_9_rollout_curation": {
+    "source_rollouts_file": "C:\\Users\\DEVANSH\\Desktop\\slm-finetune\\experiments\\dpo_v1\\sft_rollouts_train.jsonl",
+    "source_rollouts_sha256": "298bdb09cecfb25dac626b5ae350d84e40960fbd4bbb94a148eeb77ecce94458",
+    "added_sft_rollout_rows": [
+      7,
+      323,
+      705,
+      1197,
+      512,
+      737,
+      1274
+    ],
+    "upgraded_existing_rows": [
+      1184
+    ],
+    "cleared_manual_review_rows_audited_clean": [
+      512,
+      737
+    ],
+    "excluded_audit_rows": [
+      113,
+      1352,
+      1190,
+      652
+    ],
+    "remaining_1324_rollout_candidates_added": 0
   }
 }

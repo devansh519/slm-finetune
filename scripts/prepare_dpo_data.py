@@ -893,6 +893,31 @@ def _make_contrast_tool_correctness(row: dict[str, Any]) -> tuple[str, str] | No
 
 # ─────────────────────────── pair assembly & validation ──────────
 
+def _hf_arguments_grounded_in_prompt(user_prompt: str, call_obj: dict[str, Any] | None) -> bool:
+    """Verify HF tool arguments are grounded in user_prompt, decoding serialized JSON tables if needed."""
+    if not isinstance(call_obj, dict):
+        return False
+    p_low = user_prompt.lower()
+    args_obj = call_obj.get("arguments", call_obj)
+    for val in _flatten_leaf_values(args_obj):
+        if not isinstance(val, str) or len(val) <= 25:
+            continue
+        if val.lower() in p_low:
+            continue
+        try:
+            inner = json.loads(val)
+        except (json.JSONDecodeError, TypeError):
+            return False
+        if not isinstance(inner, (dict, list)):
+            return False
+        for leaf in _flatten_leaf_values(inner):
+            if isinstance(leaf, bool) or leaf is None:
+                continue
+            if str(leaf).lower() not in p_low:
+                return False
+    return True
+
+
 def validate_preference_record(
     record: dict[str, Any],
     source_row: dict[str, Any],
@@ -922,12 +947,16 @@ def validate_preference_record(
     if not schema_ok:
         errors.append(f"chosen schema invalid: {schema_msg}")
 
+    c_obj, c_ok = parse_json_object(chosen_text)
+    r_obj, r_ok = parse_json_object(rejected_text)
+
     fab = detect_unsupported_fabrication(user_c, chosen_text, is_hf_hermes=is_hf)
+    if fab == ["non_verbatim_long_string"] and is_hf and c_ok and _hf_arguments_grounded_in_prompt(user_c, c_obj):
+        fab = []
     if fab:
         errors.append(f"chosen contains unsupported fabrication: {fab}")
 
     if record["category"] == "complete_refusal":
-        c_obj, _ = parse_json_object(chosen_text)
         if not c_obj or c_obj.get("error") != "missing_info":
             errors.append("complete_refusal chosen is not a missing_info object")
         else:
@@ -936,8 +965,6 @@ def validate_preference_record(
                 errors.append(f"chosen refusal incomplete: {ref_msg}")
 
     # Chosen vs rejected inequality (canonicalized if both JSON)
-    c_obj, c_ok = parse_json_object(chosen_text)
-    r_obj, r_ok = parse_json_object(rejected_text)
     if c_ok and r_ok and c_obj is not None and r_obj is not None:
         if canonicalize_json(c_obj) == canonicalize_json(r_obj):
             errors.append("chosen and rejected are canonically identical")
@@ -1261,6 +1288,274 @@ def save_dpo_artifacts(
     }
 
 
+APPROVED_PHASE_4_9_ADDITIONS: tuple[tuple[int, str, str], ...] = (
+    (
+        7,
+        "complete_refusal",
+        "Chosen identifies all missing translation inputs (document text, source language, target language); on-policy SFT rollout omits document text.",
+    ),
+    (
+        323,
+        "complete_refusal",
+        "Chosen specifies all missing email fields (recipient, subject, message body); on-policy SFT rollout omits message body.",
+    ),
+    (
+        705,
+        "complete_refusal",
+        "Chosen specifies all missing email fields (recipient, subject line, message body); on-policy SFT rollout omits message body.",
+    ),
+    (
+        1197,
+        "complete_refusal",
+        "Chosen specifies all missing flight booking fields (origin, destination, travel date); on-policy SFT rollout omits destination.",
+    ),
+    (
+        512,
+        "tool_call_correctness",
+        "Chosen produces valid, verbatim schema-compliant analyze_debug_configuration JSON; on-policy SFT rollout collapses into a repetition loop and produces invalid JSON.",
+    ),
+    (
+        737,
+        "tool_call_correctness",
+        "Chosen produces valid assign_service_requests JSON matching prompt table data; on-policy SFT rollout emits malformed unkeyed string literals (invalid JSON).",
+    ),
+    (
+        1274,
+        "tool_call_correctness",
+        "Chosen produces valid, grounded register_new_customer JSON; on-policy SFT rollout omits a closing brace (invalid JSON).",
+    ),
+)
+APPROVED_PHASE_4_9_UPGRADE_ROW = 1184
+EXCLUDED_PHASE_4_9_AUDIT_ROWS = (113, 1352, 1190, 652)
+
+
+def _summarize_lengths(vals: list[int]) -> dict[str, Any]:
+    s = sorted(vals)
+    if not s:
+        return {"count": 0, "min": 0, "mean": 0.0, "p95": 0.0, "max": 0}
+    k = (len(s) - 1) * 0.95
+    lo, hi = math.floor(k), math.ceil(k)
+    p95 = float(s[lo]) if lo == hi else s[lo] * (hi - k) + s[hi] * (k - lo)
+    return {
+        "count": len(s),
+        "min": s[0],
+        "mean": round(statistics.mean(s), 2),
+        "p95": round(p95, 1),
+        "max": s[-1],
+    }
+
+
+def finalize_dpo_phase_4_9(
+    train_path: Path = DEFAULT_TRAIN_PATH,
+    checksums_path: Path | None = DEFAULT_CHECKSUMS_PATH,
+    dpo_dir: Path = DEFAULT_OUT_DIR,
+    rollouts_path: Path = DEFAULT_OUT_DIR / "sft_rollouts_train.jsonl",
+    tokenizer: Any = None,
+    max_prompt_length: int = DEFAULT_MAX_PROMPT_LENGTH,
+    max_completion_length: int = DEFAULT_MAX_COMPLETION_LENGTH,
+    max_length: int = DEFAULT_MAX_LENGTH,
+    local_files_only: bool = True,
+) -> dict[str, Any]:
+    """
+    Finalize Phase 4.9 DPO dataset:
+      - Keeps existing dpo_pairs_eval.jsonl (38 pairs) untouched.
+      - Upgrades Row 1184 in dpo_pairs_train.jsonl using its actual SFT rollout (in place).
+      - Adds 7 audited rollout failure pairs to dpo_pairs_train.jsonl (total 349 train / 38 eval / 387).
+      - Updates dpo_pairs_manifest.json with validated counts, token stats, and SHA-256 hashes.
+    """
+    train_path = guard_only_train_path(train_path)
+    train_sha256 = verify_train_dataset_hash(train_path, checksums_path)
+
+    if not rollouts_path.exists():
+        raise FileNotFoundError(f"Rollouts file not found: {rollouts_path}")
+    train_out = dpo_dir / "dpo_pairs_train.jsonl"
+    eval_out = dpo_dir / "dpo_pairs_eval.jsonl"
+    manifest_out = dpo_dir / "dpo_pairs_manifest.json"
+    for req in (train_out, eval_out, manifest_out):
+        if not req.exists():
+            raise FileNotFoundError(f"Required DPO file not found: {req}")
+
+    if tokenizer is None:
+        tokenizer = load_qwen_tokenizer(local_files_only=local_files_only)
+
+    raw_train = [json.loads(l) for l in train_path.read_text(encoding="utf-8").splitlines() if l.strip()]
+    rollouts_by_idx = {
+        rec["source_row_index"]: rec
+        for rec in (json.loads(l) for l in rollouts_path.read_text(encoding="utf-8").splitlines() if l.strip())
+    }
+    train_pairs = [json.loads(l) for l in train_out.read_text(encoding="utf-8").splitlines() if l.strip()]
+    eval_pairs = [json.loads(l) for l in eval_out.read_text(encoding="utf-8").splitlines() if l.strip()]
+    manifest = json.loads(manifest_out.read_text(encoding="utf-8"))
+
+    eval_before_sha256 = sha256_file(eval_out)
+    existing_all = train_pairs + eval_pairs
+    if any(r["source_row_index"] in EXCLUDED_PHASE_4_9_AUDIT_ROWS for r in existing_all):
+        raise ValueError("Forbidden audit-excluded row already present in DPO pairs.")
+
+    # 1. Upgrade Row 1184 in place inside dpo_pairs_train.jsonl (must not exist in eval or be duplicated)
+    matches_1184 = [i for i, r in enumerate(train_pairs) if r["source_row_index"] == APPROVED_PHASE_4_9_UPGRADE_ROW]
+    if len(matches_1184) != 1:
+        raise ValueError(f"Expected exactly 1 Row 1184 pair in train split, found {len(matches_1184)}")
+    if any(r["source_row_index"] == APPROVED_PHASE_4_9_UPGRADE_ROW for r in eval_pairs):
+        raise ValueError("Row 1184 unexpectedly exists in eval split.")
+
+    idx_1184_pos = matches_1184[0]
+    row_1184_src = raw_train[APPROVED_PHASE_4_9_UPGRADE_ROW - 1]
+    rr_1184 = rollouts_by_idx[APPROVED_PHASE_4_9_UPGRADE_ROW]
+    if rr_1184["source_fingerprint"] != row_fingerprint(row_1184_src):
+        raise ValueError("Row 1184 rollout source_fingerprint mismatch.")
+    if rr_1184["source_fingerprint"] != train_pairs[idx_1184_pos]["source_fingerprint"]:
+        raise ValueError("Row 1184 train pair source_fingerprint mismatch.")
+    if rr_1184["prompt_fingerprint"] != text_fingerprint(train_pairs[idx_1184_pos]["prompt"]):
+        raise ValueError("Row 1184 prompt_fingerprint mismatch.")
+    if rr_1184["rollout"] != '{"error": "missing_info", "detail": "Start time and end time are required to create a calendar event."}':
+        raise ValueError(f"Unexpected Row 1184 rollout text: {rr_1184['rollout']!r}")
+
+    upgraded_1184 = dict(train_pairs[idx_1184_pos])
+    upgraded_1184["rejected"] = rr_1184["rollout"]
+    upgraded_1184["rejection_source"] = "sft_rollout"
+    upgraded_1184["rationale"] = (
+        "Chosen identifies all missing calendar fields (event title, start time, end time); "
+        "on-policy SFT rollout omits event title."
+    )
+    train_pairs[idx_1184_pos] = upgraded_1184
+
+    # 2. Construct and append the 7 approved rollout failure pairs to train_pairs only
+    used_row_indices = {r["source_row_index"] for r in train_pairs + eval_pairs}
+    used_prompt_fps = {text_fingerprint(r["prompt"]) for r in train_pairs + eval_pairs}
+
+    added_indices: list[int] = []
+    for src_idx, cat, rationale in APPROVED_PHASE_4_9_ADDITIONS:
+        if src_idx in used_row_indices:
+            raise ValueError(f"Source row {src_idx} already exists in DPO dataset; refusing duplicate.")
+        src_row = raw_train[src_idx - 1]
+        rr = rollouts_by_idx[src_idx]
+        src_fp = row_fingerprint(src_row)
+        prompt_text = tokenizer.apply_chat_template(
+            src_row["messages"][:-1], tokenize=False, add_generation_prompt=True
+        )
+        p_fp = text_fingerprint(prompt_text)
+        if rr["source_fingerprint"] != src_fp:
+            raise ValueError(f"Rollout source_fingerprint mismatch on row {src_idx}")
+        if rr["prompt_fingerprint"] != p_fp:
+            raise ValueError(f"Rollout prompt_fingerprint mismatch on row {src_idx}")
+        if p_fp in used_prompt_fps:
+            raise ValueError(f"Duplicate prompt_fingerprint detected for row {src_idx}")
+
+        new_rec = {
+            "prompt": prompt_text,
+            "chosen": src_row["messages"][2]["content"],
+            "rejected": rr["rollout"],
+            "category": cat,
+            "rationale": rationale,
+            "source_split": "train",
+            "source_row_index": src_idx,
+            "source_fingerprint": src_fp,
+            "rejection_source": "sft_rollout",
+            "schema_validated": True,
+            "needs_manual_review": False,
+        }
+        train_pairs.append(new_rec)
+        used_row_indices.add(src_idx)
+        used_prompt_fps.add(p_fp)
+        added_indices.append(src_idx)
+
+    # 3. Validate all 349 train + 38 eval pairs
+    all_final = train_pairs + eval_pairs
+    for rec in all_final:
+        src_idx = rec["source_row_index"]
+        src_row = raw_train[src_idx - 1]
+        if rec["source_fingerprint"] != row_fingerprint(src_row):
+            raise ValueError(f"Provenance fingerprint mismatch on row {src_idx}")
+        ok, errs = validate_preference_record(rec, src_row)
+        if not ok:
+            raise ValueError(f"Validation failed on row {src_idx}: {errs}")
+
+    train_fps = {text_fingerprint(r["prompt"]) for r in train_pairs}
+    eval_fps = {text_fingerprint(r["prompt"]) for r in eval_pairs}
+    if len(train_fps) != len(train_pairs) or len(eval_fps) != len(eval_pairs):
+        raise ValueError("Duplicate prompt detected within train or eval split.")
+    if train_fps & eval_fps:
+        raise ValueError("Prompt overlap detected between train and eval splits.")
+    if len({r["source_row_index"] for r in all_final}) != len(all_final):
+        raise ValueError("Duplicate source_row_index detected in final DPO dataset.")
+
+    prompt_lens = [len(encode_no_special(tokenizer, r["prompt"])) for r in all_final]
+    chosen_lens = [len(encode_no_special(tokenizer, r["chosen"])) + 1 for r in all_final]
+    rejected_lens = [len(encode_no_special(tokenizer, r["rejected"])) + 1 for r in all_final]
+    total_lens = [p + max(c, r) for p, c, r in zip(prompt_lens, chosen_lens, rejected_lens)]
+    if max(prompt_lens) > max_prompt_length:
+        raise ValueError(f"Max prompt length {max(prompt_lens)} exceeds {max_prompt_length}")
+    if max(max(chosen_lens), max(rejected_lens)) > max_completion_length:
+        raise ValueError(f"Max completion length exceeds {max_completion_length}")
+    if max(total_lens) > max_length:
+        raise ValueError(f"Max pair total length {max(total_lens)} exceeds {max_length}")
+
+    # Write updated train JSONL and manifest only (never touch eval JSONL)
+    with train_out.open("w", encoding="utf-8") as f:
+        for rec in train_pairs:
+            f.write(json.dumps(rec, ensure_ascii=False) + "\n")
+
+    if sha256_file(eval_out) != eval_before_sha256:
+        raise AssertionError("dpo_pairs_eval.jsonl hash changed unexpectedly!")
+
+    cleared_mr = {512, 737}
+    remaining_mr = [
+        item for item in manifest.get("manual_review_flagged", [])
+        if item["source_row_index"] not in cleared_mr
+    ]
+
+    updated_manifest = dict(manifest)
+    updated_manifest["generated_at_utc"] = datetime.now(timezone.utc).isoformat()
+    updated_manifest["source_train_sha256"] = train_sha256
+    updated_manifest["counts"] = {
+        "source_train_rows": len(raw_train),
+        "accepted_total": len(all_final),
+        "dpo_train": len(train_pairs),
+        "dpo_eval": len(eval_pairs),
+        "rejected_invalid_candidates": 0,
+        "manual_review_flagged_excluded": len(remaining_mr),
+    }
+    updated_manifest["category_counts"] = dict(sorted(Counter(r["category"] for r in all_final).items()))
+    updated_manifest["rejection_source_counts"] = dict(sorted(Counter(r["rejection_source"] for r in all_final).items()))
+    updated_manifest["schema_validation"] = {
+        "all_accepted_schema_validated": all(r["schema_validated"] for r in all_final),
+        "accepted_pass_rate_pct": 100.0,
+    }
+    updated_manifest["prompt_overlap_verified_zero"] = True
+    updated_manifest["token_length_stats"] = {
+        "max_prompt_length_limit": max_prompt_length,
+        "max_completion_length_limit": max_completion_length,
+        "max_length_limit": max_length,
+        "prompt_tokens": _summarize_lengths(prompt_lens),
+        "chosen_tokens": _summarize_lengths(chosen_lens),
+        "rejected_tokens": _summarize_lengths(rejected_lens),
+        "max_pair_total_tokens": _summarize_lengths(total_lens),
+    }
+    updated_manifest["manual_review_flagged"] = remaining_mr
+    updated_manifest["phase_4_9_rollout_curation"] = {
+        "source_rollouts_file": str(rollouts_path),
+        "source_rollouts_sha256": sha256_file(rollouts_path),
+        "added_sft_rollout_rows": added_indices,
+        "upgraded_existing_rows": [APPROVED_PHASE_4_9_UPGRADE_ROW],
+        "cleared_manual_review_rows_audited_clean": sorted(cleared_mr),
+        "excluded_audit_rows": list(EXCLUDED_PHASE_4_9_AUDIT_ROWS),
+        "remaining_1324_rollout_candidates_added": 0,
+    }
+    updated_manifest["pair_dataset_hashes"] = {
+        "dpo_pairs_train": sha256_file(train_out),
+        "dpo_pairs_eval": sha256_file(eval_out),
+    }
+    manifest_out.write_text(json.dumps(updated_manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+
+    return {
+        "manifest": updated_manifest,
+        "train_out": train_out,
+        "eval_out": eval_out,
+        "manifest_out": manifest_out,
+    }
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Build and validate DPO preference pairs strictly from train.jsonl.")
     parser.add_argument("--train", default=str(DEFAULT_TRAIN_PATH))
@@ -1301,6 +1596,11 @@ def main() -> None:
         action="store_true",
         help="When combined with --generate-rollouts, also rebuild DPO pair artifacts afterward.",
     )
+    parser.add_argument(
+        "--finalize-phase-4-9",
+        action="store_true",
+        help="Finalize Phase 4.9 DPO dataset by adding 7 audited SFT rollouts and upgrading Row 1184 in train split only.",
+    )
     parser.add_argument("--overwrite", action="store_true", help="Allow overwriting existing rollout or DPO preference files.")
     parser.add_argument("--seed", type=int, default=DEFAULT_SEED)
     parser.add_argument("--local-files-only", action="store_true")
@@ -1308,6 +1608,21 @@ def main() -> None:
 
     train_path = guard_only_train_path(args.train)
     out_dir = Path(args.out_dir)
+
+    if args.finalize_phase_4_9:
+        rollouts_src = Path(args.rollouts_file) if args.rollouts_file else (out_dir / "sft_rollouts_train.jsonl")
+        fin = finalize_dpo_phase_4_9(
+            train_path=train_path,
+            checksums_path=Path(args.checksums) if args.checksums else None,
+            dpo_dir=out_dir,
+            rollouts_path=rollouts_src,
+            local_files_only=args.local_files_only,
+        )
+        print(json.dumps(fin["manifest"]["counts"], indent=2))
+        print("Category counts:", json.dumps(fin["manifest"]["category_counts"], indent=2))
+        print("Rejection sources:", json.dumps(fin["manifest"]["rejection_source_counts"], indent=2))
+        print("Hashes:", json.dumps(fin["manifest"]["pair_dataset_hashes"], indent=2))
+        return
 
     rollouts_path = Path(args.rollouts_file) if args.rollouts_file else None
     if args.generate_rollouts:

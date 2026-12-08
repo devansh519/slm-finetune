@@ -376,3 +376,109 @@ def test_overwrite_protection_and_category_filtering(tmp_path):
             out_rollouts_path=rollouts_path,
             overwrite=False,
         )
+
+
+def test_final_dpo_v1_phase_4_9_dataset_and_manifest_integrity():
+    dpo_dir = REPO_ROOT / "experiments" / "dpo_v1"
+    train_src_path = REPO_ROOT / "experiments" / "v1" / "dataset" / "train.jsonl"
+    rollouts_path = dpo_dir / "sft_rollouts_train.jsonl"
+    dpo_train_path = dpo_dir / "dpo_pairs_train.jsonl"
+    dpo_eval_path = dpo_dir / "dpo_pairs_eval.jsonl"
+    manifest_path = dpo_dir / "dpo_pairs_manifest.json"
+
+    train_src = [json.loads(l) for l in train_src_path.read_text(encoding="utf-8").splitlines() if l.strip()]
+    rollouts_by_idx = {
+        rec["source_row_index"]: rec
+        for rec in (json.loads(l) for l in rollouts_path.read_text(encoding="utf-8").splitlines() if l.strip())
+    }
+    dpo_train = [json.loads(l) for l in dpo_train_path.read_text(encoding="utf-8").splitlines() if l.strip()]
+    dpo_eval = [json.loads(l) for l in dpo_eval_path.read_text(encoding="utf-8").splitlines() if l.strip()]
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+
+    # 1. Exact final counts & eval immutability
+    assert len(dpo_train) == 349
+    assert len(dpo_eval) == 38
+    assert len(dpo_train) + len(dpo_eval) == 387
+    assert manifest["counts"]["dpo_train"] == 349
+    assert manifest["counts"]["dpo_eval"] == 38
+    assert manifest["counts"]["accepted_total"] == 387
+    assert manifest["pair_dataset_hashes"]["dpo_pairs_train"] == dpo_data.sha256_file(dpo_train_path)
+    assert manifest["pair_dataset_hashes"]["dpo_pairs_eval"] == "5d111848f1472df5f66c6ad1480b20a0d0ac0866af751048d9decd810ab931dc"
+    assert dpo_data.sha256_file(dpo_eval_path) == "5d111848f1472df5f66c6ad1480b20a0d0ac0866af751048d9decd810ab931dc"
+
+    # 2. Zero duplicates & zero train/eval leakage
+    all_pairs = dpo_train + dpo_eval
+    all_src_indices = [r["source_row_index"] for r in all_pairs]
+    assert len(set(all_src_indices)) == 387
+    train_pfps = {dpo_data.text_fingerprint(r["prompt"]) for r in dpo_train}
+    eval_pfps = {dpo_data.text_fingerprint(r["prompt"]) for r in dpo_eval}
+    assert len(train_pfps) == 349
+    assert len(eval_pfps) == 38
+    assert not (train_pfps & eval_pfps)
+
+    by_idx_train = {r["source_row_index"]: r for r in dpo_train}
+    eval_indices = {r["source_row_index"] for r in dpo_eval}
+
+    # 3. Row 1184 upgraded in train rather than duplicated
+    matches_1184 = [r for r in all_pairs if r["source_row_index"] == 1184]
+    assert len(matches_1184) == 1
+    assert 1184 in by_idx_train and 1184 not in eval_indices
+    rec_1184 = by_idx_train[1184]
+    assert rec_1184["chosen"] == train_src[1183]["messages"][2]["content"]
+    assert rec_1184["rejected"] == '{"error": "missing_info", "detail": "Start time and end time are required to create a calendar event."}'
+    assert rec_1184["rejected"] == rollouts_by_idx[1184]["rollout"]
+    assert rec_1184["rejection_source"] == "sft_rollout"
+
+    # 4. Seven new approved rollout examples present exactly once in train with exact provenance
+    expected_added = {
+        7: "complete_refusal",
+        323: "complete_refusal",
+        705: "complete_refusal",
+        1197: "complete_refusal",
+        512: "tool_call_correctness",
+        737: "tool_call_correctness",
+        1274: "tool_call_correctness",
+    }
+    for src_idx, expected_cat in expected_added.items():
+        assert sum(1 for r in all_pairs if r["source_row_index"] == src_idx) == 1
+        assert src_idx in by_idx_train and src_idx not in eval_indices
+        rec = by_idx_train[src_idx]
+        src_row = train_src[src_idx - 1]
+        assert rec["category"] == expected_cat
+        assert rec["source_split"] == "train"
+        assert rec["source_fingerprint"] == dpo_data.row_fingerprint(src_row)
+        assert rec["chosen"] == src_row["messages"][2]["content"]
+        assert rec["rejected"] == rollouts_by_idx[src_idx]["rollout"]
+        assert rec["rejection_source"] == "sft_rollout"
+
+    # 5. Exclusions verified
+    for excluded_idx in (1190, 652, 113, 1352):
+        assert excluded_idx not in by_idx_train
+        assert excluded_idx not in eval_indices
+    flagged_indices = {item["source_row_index"] for item in manifest["manual_review_flagged"]}
+    assert not (flagged_indices & set(all_src_indices))
+
+    # 6. All 387 pairs pass schema/validation & existing token length bounds
+    tok = dpo_data.load_qwen_tokenizer(local_files_only=True)
+    for rec in all_pairs:
+        src_row = train_src[rec["source_row_index"] - 1]
+        assert rec["source_fingerprint"] == dpo_data.row_fingerprint(src_row)
+        ok, errs = dpo_data.validate_preference_record(rec, src_row)
+        assert ok, f"Row {rec['source_row_index']} validation failed: {errs}"
+        p_len = len(dpo_data.encode_no_special(tok, rec["prompt"]))
+        c_len = len(dpo_data.encode_no_special(tok, rec["chosen"])) + 1
+        r_len = len(dpo_data.encode_no_special(tok, rec["rejected"])) + 1
+        assert p_len <= dpo_data.DEFAULT_MAX_PROMPT_LENGTH
+        assert max(c_len, r_len) <= dpo_data.DEFAULT_MAX_COMPLETION_LENGTH
+        assert p_len + max(c_len, r_len) <= dpo_data.DEFAULT_MAX_LENGTH
+
+    assert manifest["category_counts"] == {
+        "complete_refusal": 114,
+        "contextual_clues": 90,
+        "grounded_extraction": 90,
+        "tool_call_correctness": 93,
+    }
+    assert manifest["rejection_source_counts"] == {
+        "curated_contrast": 379,
+        "sft_rollout": 8,
+    }
