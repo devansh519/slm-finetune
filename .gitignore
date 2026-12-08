@@ -1,26 +1,34 @@
-# Python caches and environments
+# Python bytecode and caches
 __pycache__/
 *.py[cod]
+*$py.class
+*.egg-info/
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
+
+# Virtual environments
 .venv/
 venv/
 env/
+ENV/
 
-# Secrets
+# Environment variables and secrets
 .env
 .env.*
 !.env.example
 
-# IDE and OS
+# IDE, Jupyter & OS artifacts
 .vscode/
 .idea/
 .ipynb_checkpoints/
 .DS_Store
 Thumbs.db
 
-# Model weights and checkpoints
+# Local agent runtime artifacts
+.github/modernize/.runtime/
+
+# Model weights, checkpoints & optimizer binaries
 *.gguf
 *.safetensors
 *.pt
@@ -28,32 +36,27 @@ Thumbs.db
 *.bin
 *.ckpt
 
-# SFT generated artifacts
+# Trained SFT & DPO adapters, checkpoints & preprocessed artifacts
 experiments/sft_v1/adapter/
 experiments/sft_v1/checkpoint-*/
 experiments/sft_v1/preprocessed/
-experiments/sft_v1/trainer_state.json
-experiments/sft_v1/training_logs.json
-experiments/sft_v1/package_versions.json
-experiments/sft_v1/dataset_hashes.json
-experiments/sft_v1/preprocessing_report.json
+experiments/sft_v1/README.md
+experiments/sft_preflight/
+experiments/dpo_v1/adapter/
+experiments/dpo_v1/checkpoints/
 
-# DPO generated rollouts and analysis
+# Generated SFT rollout dumps & rollout-analysis JSON dumps
 experiments/dpo_v1/sft_rollouts*.jsonl
 experiments/dpo_v1/sft_rollout*analysis*.json
 
-# Generated audit and analysis reports
-experiments/dpo_v1/*report*.md
-experiments/dpo_v1/*audit*.md
-experiments/sft_v1/error_analysis*.md
-experiments/sft_preflight/
+# Raw downloads & duplicate processed splits (canonical splits live in experiments/v1/dataset/)
+data/raw/
+data/processed/
 
-# Protected backup and temporary files
+# Pre-V1 baseline & temporary local files
+eval/results_base.json
 experiments/pre_fix_backup/
 project_tree*.txt
 *.log
 *.tmp
 *.bak
-
-# Raw downloaded data
-data/raw/
