@@ -1,0 +1,343 @@
+{
+  "meta": {
+    "base_model": "Qwen/Qwen2.5-3B-Instruct",
+    "revision": "aa8e72537993ba99e69dfaafa59ed015b17504d1",
+    "sft_adapter_path": "/content/drive/MyDrive/slm-finetune/experiments/sft_v1/adapter",
+    "dpo_adapter_path": "/content/drive/MyDrive/slm-finetune/experiments/dpo_v1/adapter",
+    "dpo_vs_sft_max_weight_diff": 0.00959594,
+    "data": "/content/drive/MyDrive/slm-finetune/experiments/v1/dataset/test.jsonl",
+    "test_sha256": "5073903043296699942be06b68cb17b916a1eb9aae2305b0670a214c7f326e04",
+    "timestamp": "2026-12-07T17:40:24.245258+00:00",
+    "total_wall_clock_s": 4044.05,
+    "n_total": 250,
+    "temperature": 0.0,
+    "seed": 42,
+    "max_new_tokens": 512,
+    "quantization": "4bit_nf4",
+    "compute_dtype": "float16",
+    "runtime": {
+      "python": "3.13.16",
+      "torch": "2.14.1+cu130",
+      "transformers": "4.57.6",
+      "peft": "0.22.0",
+      "bitsandbytes": "0.50.2",
+      "accelerate": "1.16.0",
+      "tokenizers": "0.22.2",
+      "cuda_available": true,
+      "gpu_name": "Tesla T4",
+      "gpu_vram_gb": 14.56
+    }
+  },
+  "models": {
+    "hf_base": {
+      "metrics": {
+        "valid_json_rate_pct": 81.6,
+        "exact_match_rate_pct": 0.0,
+        "refusal_precision_pct": 25.22,
+        "refusal_recall_pct": 87.88,
+        "refusal_f1_pct": 39.19,
+        "n_gt_refusals": 33,
+        "n_pred_refusals": 115,
+        "n_true_positive_refusals": 29,
+        "n_false_positive_refusals": 86,
+        "n_false_negative_refusals": 4,
+        "avg_latency_ms": 3825.5,
+        "avg_tokens_per_sec": 16.24
+      },
+      "category_breakdown": {
+        "hf_hermes": {
+          "count": 45,
+          "valid_json_rate_pct": 0.0,
+          "exact_match_rate_pct": 0.0
+        },
+        "refusal": {
+          "count": 33,
+          "valid_json_rate_pct": 96.97,
+          "exact_match_rate_pct": 0.0
+        },
+        "synth_json_extract": {
+          "count": 64,
+          "valid_json_rate_pct": 100.0,
+          "exact_match_rate_pct": 0.0
+        },
+        "synth_tool_call": {
+          "count": 108,
+          "valid_json_rate_pct": 100.0,
+          "exact_match_rate_pct": 0.0
+        }
+      },
+      "tool_call_metrics": {
+        "count": 153,
+        "valid_json_rate_pct": 70.59,
+        "schema_valid_count": 0,
+        "schema_valid_rate_pct": 0.0,
+        "exact_match_count": 0,
+        "exact_match_rate_pct": 0.0,
+        "by_tool_category": {
+          "hf_hermes": {
+            "count": 45,
+            "valid_json_rate_pct": 0.0,
+            "schema_valid_rate_pct": 0.0,
+            "exact_match_rate_pct": 0.0
+          },
+          "synth_tool_call": {
+            "count": 108,
+            "valid_json_rate_pct": 100.0,
+            "schema_valid_rate_pct": 0.0,
+            "exact_match_rate_pct": 0.0
+          }
+        }
+      },
+      "runtime_gpu_metrics": {
+        "eval_runtime_s": 956.86,
+        "peak_vram_gb": 2.07
+      }
+    },
+    "hf_sft_v1": {
+      "metrics": {
+        "valid_json_rate_pct": 100.0,
+        "exact_match_rate_pct": 96.0,
+        "refusal_precision_pct": 100.0,
+        "refusal_recall_pct": 100.0,
+        "refusal_f1_pct": 100.0,
+        "n_gt_refusals": 33,
+        "n_pred_refusals": 33,
+        "n_true_positive_refusals": 33,
+        "n_false_positive_refusals": 0,
+        "n_false_negative_refusals": 0,
+        "avg_latency_ms": 5993.5,
+        "avg_tokens_per_sec": 7.72
+      },
+      "category_breakdown": {
+        "hf_hermes": {
+          "count": 45,
+          "valid_json_rate_pct": 100.0,
+          "exact_match_rate_pct": 86.67
+        },
+        "refusal": {
+          "count": 33,
+          "valid_json_rate_pct": 100.0,
+          "exact_match_rate_pct": 87.88
+        },
+        "synth_json_extract": {
+          "count": 64,
+          "valid_json_rate_pct": 100.0,
+          "exact_match_rate_pct": 100.0
+        },
+        "synth_tool_call": {
+          "count": 108,
+          "valid_json_rate_pct": 100.0,
+          "exact_match_rate_pct": 100.0
+        }
+      },
+      "tool_call_metrics": {
+        "count": 153,
+        "valid_json_rate_pct": 100.0,
+        "schema_valid_count": 153,
+        "schema_valid_rate_pct": 100.0,
+        "exact_match_count": 147,
+        "exact_match_rate_pct": 96.08,
+        "by_tool_category": {
+          "hf_hermes": {
+            "count": 45,
+            "valid_json_rate_pct": 100.0,
+            "schema_valid_rate_pct": 100.0,
+            "exact_match_rate_pct": 86.67
+          },
+          "synth_tool_call": {
+            "count": 108,
+            "valid_json_rate_pct": 100.0,
+            "schema_valid_rate_pct": 100.0,
+            "exact_match_rate_pct": 100.0
+          }
+        }
+      },
+      "runtime_gpu_metrics": {
+        "eval_runtime_s": 1498.83,
+        "peak_vram_gb": 2.24
+      }
+    },
+    "hf_dpo_v1": {
+      "metrics": {
+        "valid_json_rate_pct": 99.6,
+        "exact_match_rate_pct": 95.6,
+        "refusal_precision_pct": 100.0,
+        "refusal_recall_pct": 100.0,
+        "refusal_f1_pct": 100.0,
+        "n_gt_refusals": 33,
+        "n_pred_refusals": 33,
+        "n_true_positive_refusals": 33,
+        "n_false_positive_refusals": 0,
+        "n_false_negative_refusals": 0,
+        "avg_latency_ms": 5994.1,
+        "avg_tokens_per_sec": 7.73
+      },
+      "category_breakdown": {
+        "hf_hermes": {
+          "count": 45,
+          "valid_json_rate_pct": 97.78,
+          "exact_match_rate_pct": 84.44
+        },
+        "refusal": {
+          "count": 33,
+          "valid_json_rate_pct": 100.0,
+          "exact_match_rate_pct": 87.88
+        },
+        "synth_json_extract": {
+          "count": 64,
+          "valid_json_rate_pct": 100.0,
+          "exact_match_rate_pct": 100.0
+        },
+        "synth_tool_call": {
+          "count": 108,
+          "valid_json_rate_pct": 100.0,
+          "exact_match_rate_pct": 100.0
+        }
+      },
+      "tool_call_metrics": {
+        "count": 153,
+        "valid_json_rate_pct": 99.35,
+        "schema_valid_count": 152,
+        "schema_valid_rate_pct": 99.35,
+        "exact_match_count": 146,
+        "exact_match_rate_pct": 95.42,
+        "by_tool_category": {
+          "hf_hermes": {
+            "count": 45,
+            "valid_json_rate_pct": 97.78,
+            "schema_valid_rate_pct": 97.78,
+            "exact_match_rate_pct": 84.44
+          },
+          "synth_tool_call": {
+            "count": 108,
+            "valid_json_rate_pct": 100.0,
+            "schema_valid_rate_pct": 100.0,
+            "exact_match_rate_pct": 100.0
+          }
+        }
+      },
+      "runtime_gpu_metrics": {
+        "eval_runtime_s": 1498.97,
+        "peak_vram_gb": 2.35
+      }
+    }
+  },
+  "deltas": {
+    "dpo_vs_sft": {
+      "valid_json_rate_pct": -0.4,
+      "exact_match_rate_pct": -0.4,
+      "refusal_precision_pct": 0.0,
+      "refusal_recall_pct": 0.0,
+      "refusal_f1_pct": 0.0,
+      "avg_latency_ms": 0.6,
+      "avg_tokens_per_sec": 0.01
+    },
+    "dpo_vs_base": {
+      "valid_json_rate_pct": 18.0,
+      "exact_match_rate_pct": 95.6,
+      "refusal_precision_pct": 74.78,
+      "refusal_recall_pct": 12.12,
+      "refusal_f1_pct": 60.81,
+      "avg_latency_ms": 2168.6,
+      "avg_tokens_per_sec": -8.51
+    },
+    "sft_vs_base": {
+      "valid_json_rate_pct": 18.4,
+      "exact_match_rate_pct": 96.0,
+      "refusal_precision_pct": 74.78,
+      "refusal_recall_pct": 12.12,
+      "refusal_f1_pct": 60.81,
+      "avg_latency_ms": 2168.0,
+      "avg_tokens_per_sec": -8.52
+    },
+    "dpo_vs_sft_tool_schema_valid_pct": -0.65
+  },
+  "category_deltas": {
+    "hf_hermes": {
+      "count": 45,
+      "dpo_vs_sft_valid_json_delta_pct": -2.22,
+      "dpo_vs_sft_exact_match_delta_pct": -2.23,
+      "dpo_vs_base_exact_match_delta_pct": 84.44
+    },
+    "refusal": {
+      "count": 33,
+      "dpo_vs_sft_valid_json_delta_pct": 0.0,
+      "dpo_vs_sft_exact_match_delta_pct": 0.0,
+      "dpo_vs_base_exact_match_delta_pct": 87.88
+    },
+    "synth_json_extract": {
+      "count": 64,
+      "dpo_vs_sft_valid_json_delta_pct": 0.0,
+      "dpo_vs_sft_exact_match_delta_pct": 0.0,
+      "dpo_vs_base_exact_match_delta_pct": 100.0
+    },
+    "synth_tool_call": {
+      "count": 108,
+      "dpo_vs_sft_valid_json_delta_pct": 0.0,
+      "dpo_vs_sft_exact_match_delta_pct": 0.0,
+      "dpo_vs_base_exact_match_delta_pct": 100.0
+    }
+  },
+  "row_level_sft_vs_dpo_changes": {
+    "improved_exact_match_count": 0,
+    "regressed_exact_match_count": 1,
+    "improved_rows": [],
+    "regressed_rows": [
+      {
+        "row": 206,
+        "category": "hf_hermes",
+        "user_prompt": "I manage a distribution network for a retail company specializing in consumer electronics. We have multiple urgent orders that need delivery, and I'm seeking as"
+      }
+    ]
+  },
+  "historical_reference_untouched": {
+    "eval_results_sft_v1": {
+      "source_file": "/content/drive/MyDrive/slm-finetune/eval/results_sft_v1.json",
+      "hf_base_metrics": {
+        "valid_json_rate_pct": 81.6,
+        "exact_match_rate_pct": 0.0,
+        "refusal_precision_pct": 25.22,
+        "refusal_recall_pct": 87.88,
+        "refusal_f1_pct": 39.19,
+        "n_gt_refusals": 33,
+        "n_pred_refusals": 115,
+        "n_true_positive_refusals": 29,
+        "n_false_positive_refusals": 86,
+        "n_false_negative_refusals": 4,
+        "avg_latency_ms": 3913.4,
+        "avg_tokens_per_sec": 15.76
+      },
+      "hf_sft_v1_metrics": {
+        "valid_json_rate_pct": 100.0,
+        "exact_match_rate_pct": 96.0,
+        "refusal_precision_pct": 100.0,
+        "refusal_recall_pct": 100.0,
+        "refusal_f1_pct": 100.0,
+        "n_gt_refusals": 33,
+        "n_pred_refusals": 33,
+        "n_true_positive_refusals": 33,
+        "n_false_positive_refusals": 0,
+        "n_false_negative_refusals": 0,
+        "avg_latency_ms": 6154.5,
+        "avg_tokens_per_sec": 7.53
+      }
+    },
+    "ollama_base_v1": {
+      "source_file": "/content/drive/MyDrive/slm-finetune/eval/results_base_v1.json",
+      "metrics": {
+        "valid_json_rate_pct": 81.2,
+        "exact_match_rate_pct": 0.0,
+        "refusal_precision_pct": 36.71,
+        "refusal_recall_pct": 87.88,
+        "refusal_f1_pct": 51.79,
+        "n_gt_refusals": 33,
+        "n_pred_refusals": 79,
+        "n_true_positive_refusals": 29,
+        "n_false_positive_refusals": 50,
+        "n_false_negative_refusals": 4,
+        "avg_latency_ms": 3046.4,
+        "avg_tokens_per_sec": 64.11
+      }
+    }
+  }
+}
